@@ -2022,6 +2022,12 @@ internal static unsafe partial class NativeMethodsV2
     public static extern DUCKDB_V2_ERROR duckdb_v2_data_source_exec_get_column_index([NativeTypeName("duckdb_v2_data_source_exec_info_handle")] _duckdb_v2_data_source_exec_info* info, [NativeTypeName("idx_t")] ulong index, [NativeTypeName("idx_t *")] ulong* column_index, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_data_source_exec_set_result([NativeTypeName("duckdb_v2_data_source_exec_info_handle")] _duckdb_v2_data_source_exec_info* info, DUCKDB_V2_DATA_SOURCE_RESULT result, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_data_source_exec_add_task([NativeTypeName("duckdb_v2_data_source_exec_info_handle")] _duckdb_v2_data_source_exec_info* info, [NativeTypeName("duckdb_v2_data_source_task_callback_fn")] delegate* unmanaged[Cdecl]<void*, _duckdb_v2_error_info**, void> task, duckdb_v2_opaque* data, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern DUCKDB_V2_ERROR duckdb_v2_data_source_progress_get_user_data([NativeTypeName("duckdb_v2_data_source_progress_info_handle")] _duckdb_v2_data_source_progress_info* info, void** data, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
