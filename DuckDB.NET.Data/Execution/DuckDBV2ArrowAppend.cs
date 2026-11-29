@@ -108,7 +108,7 @@ internal static unsafe class DuckDBV2ArrowAppend
         }
 
         // Exec: the next chunk of the batch, its vectors referenced into the output; an empty output once it is read.
-        public void Exec(_duckdb_v2_table_function_exec_info* info)
+        public void Exec(_duckdb_v2_data_source_exec_info* info)
         {
             // The chunk referenced into the previous output is not read any more.
             DestroyPending();
@@ -142,7 +142,7 @@ internal static unsafe class DuckDBV2ArrowAppend
                            .ThrowIfFailed(ref error, "Failed to convert an Arrow record batch to a DuckDB data chunk.");
 
             _duckdb_v2_data_chunk* output;
-            NativeMethodsV2.duckdb_v2_table_function_exec_get_output_chunk(info, &output, &error).ThrowIfFailed(ref error);
+            NativeMethodsV2.duckdb_v2_data_source_exec_get_output_chunk(info, &output, &error).ThrowIfFailed(ref error);
 
             ulong size = 0;
             if (chunk != null)
@@ -263,7 +263,19 @@ internal static unsafe class DuckDBV2ArrowAppend
             }
 
             NativeMethodsV2.duckdb_v2_table_function_set_bind_callback(function, &Bind, &error).ThrowIfFailed(ref error);
-            NativeMethodsV2.duckdb_v2_table_function_set_exec_callback(function, &Exec, &error).ThrowIfFailed(ref error);
+
+            _duckdb_v2_data_source* source = null;
+            try
+            {
+                NativeMethodsV2.duckdb_v2_data_source_create(factory, &source, &error).ThrowIfFailed(ref error);
+                NativeMethodsV2.duckdb_v2_data_source_set_exec_callback(source, &Exec, &error).ThrowIfFailed(ref error);
+                NativeMethodsV2.duckdb_v2_table_function_set_data_source(function, source, &error).ThrowIfFailed(ref error);
+            }
+            finally
+            {
+                NativeMethodsV2.duckdb_v2_data_source_destroy(&source);
+            }
+
             NativeMethodsV2.duckdb_v2_connection_register_table_function(connection, function, &error).ThrowIfFailed(ref error);
         }
         catch
@@ -317,7 +329,7 @@ internal static unsafe class DuckDBV2ArrowAppend
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void Exec(_duckdb_v2_table_function_exec_info* info, _duckdb_v2_context* context, _duckdb_v2_error_info** err)
+    private static void Exec(_duckdb_v2_data_source_exec_info* info, _duckdb_v2_context* context, _duckdb_v2_error_info** err)
     {
         State? state = null;
 
@@ -325,7 +337,7 @@ internal static unsafe class DuckDBV2ArrowAppend
         {
             _duckdb_v2_error_info* error = null;
             void* bindData;
-            NativeMethodsV2.duckdb_v2_table_function_exec_get_bind_data(info, &bindData, &error).ThrowIfFailed(ref error);
+            NativeMethodsV2.duckdb_v2_data_source_exec_get_bind_data(info, &bindData, &error).ThrowIfFailed(ref error);
 
             if (!States.TryGetValue((long)bindData, out state))
             {

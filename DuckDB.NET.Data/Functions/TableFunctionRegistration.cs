@@ -72,8 +72,21 @@ internal static class TableFunctionRegistration
             }
 
             NativeMethodsV2.duckdb_v2_table_function_set_bind_callback(function, &Bind, &error).ThrowIfFailed(ref error);
-            NativeMethodsV2.duckdb_v2_table_function_set_init_global_callback(function, &Init, &error).ThrowIfFailed(ref error);
-            NativeMethodsV2.duckdb_v2_table_function_set_exec_callback(function, &TableFunction, &error).ThrowIfFailed(ref error);
+            // The scan is a data source, which the function keeps a copy of. Without user data of its own, its callbacks
+            // get the function's.
+            _duckdb_v2_data_source* source = null;
+            try
+            {
+                NativeMethodsV2.duckdb_v2_data_source_create(factory, &source, &error).ThrowIfFailed(ref error);
+                NativeMethodsV2.duckdb_v2_data_source_set_init_global_callback(source, &Init, &error).ThrowIfFailed(ref error);
+                NativeMethodsV2.duckdb_v2_data_source_set_exec_callback(source, &TableFunction, &error).ThrowIfFailed(ref error);
+                NativeMethodsV2.duckdb_v2_table_function_set_data_source(function, source, &error).ThrowIfFailed(ref error);
+            }
+            finally
+            {
+                NativeMethodsV2.duckdb_v2_data_source_destroy(&source);
+            }
+
             NativeMethodsV2.duckdb_v2_table_function_set_projection_pushdown(function, 1, &error).ThrowIfFailed(ref error);
 
             // From here DuckDB owns the info, and frees its handle with the function.
@@ -275,13 +288,13 @@ internal static class TableFunctionRegistration
     // Called for every scan, which is the global state: DuckDB scans the function on one thread unless the function
     // says otherwise, so one scan state serves all its chunks.
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static unsafe void Init(_duckdb_v2_table_function_init_global_info* info, _duckdb_v2_context* context, _duckdb_v2_error_info** err)
+    private static unsafe void Init(_duckdb_v2_data_source_init_global_info* info, _duckdb_v2_context* context, _duckdb_v2_error_info** err)
     {
         TableFunctionBindData? bindData = null;
         try
         {
             void* data;
-            Check(NativeMethodsV2.duckdb_v2_table_function_init_global_get_bind_data(info, &data, null));
+            Check(NativeMethodsV2.duckdb_v2_data_source_init_global_get_bind_data(info, &data, null));
             if (data == null || GCHandle.FromIntPtr((IntPtr)data).Target is not TableFunctionBindData boundData)
             {
                 throw new InvalidOperationException("User defined table function init failed. Bind data is null");
@@ -289,18 +302,18 @@ internal static class TableFunctionRegistration
             bindData = boundData;
 
             ulong columnCount;
-            Check(NativeMethodsV2.duckdb_v2_table_function_init_global_get_column_count(info, &columnCount, null));
+            Check(NativeMethodsV2.duckdb_v2_data_source_init_global_get_column_count(info, &columnCount, null));
             var count = (int)columnCount;
             var projected = new int[count];
             for (var i = 0; i < count; i++)
             {
                 ulong columnIndex;
-                Check(NativeMethodsV2.duckdb_v2_table_function_init_global_get_column_index(info, (ulong)i, &columnIndex, null));
+                Check(NativeMethodsV2.duckdb_v2_data_source_init_global_get_column_index(info, (ulong)i, &columnIndex, null));
                 projected[i] = (int)columnIndex;
             }
 
             void* userData;
-            Check(NativeMethodsV2.duckdb_v2_table_function_init_global_get_user_data(info, &userData, null));
+            Check(NativeMethodsV2.duckdb_v2_data_source_init_global_get_user_data(info, &userData, null));
             if (userData == null || GCHandle.FromIntPtr((IntPtr)userData).Target is not TableFunctionInfo functionInfo)
             {
                 throw new InvalidOperationException("User defined table function init failed. Function extra info is null");
@@ -353,7 +366,7 @@ internal static class TableFunctionRegistration
             }
 
             var state = new duckdb_v2_opaque { ptr = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(initData)), destroy = &DestroyHandle };
-            if (NativeMethodsV2.duckdb_v2_table_function_init_global_set_global_state(info, &state, null) != DUCKDB_V2_ERROR.NONE)
+            if (NativeMethodsV2.duckdb_v2_data_source_init_global_set_global_state(info, &state, null) != DUCKDB_V2_ERROR.NONE)
             {
                 ((IntPtr)state.ptr).FreeHandle();
                 throw new InvalidOperationException("User defined table function init failed. The scan state was refused");
@@ -366,13 +379,13 @@ internal static class TableFunctionRegistration
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static unsafe void TableFunction(_duckdb_v2_table_function_exec_info* info, _duckdb_v2_context* context, _duckdb_v2_error_info** err)
+    private static unsafe void TableFunction(_duckdb_v2_data_source_exec_info* info, _duckdb_v2_context* context, _duckdb_v2_error_info** err)
     {
         VectorDataWriterBase?[] writers = [];
         try
         {
             void* state;
-            Check(NativeMethodsV2.duckdb_v2_table_function_exec_get_global_state(info, &state, null));
+            Check(NativeMethodsV2.duckdb_v2_data_source_exec_get_global_state(info, &state, null));
 
             if (state == null || GCHandle.FromIntPtr((IntPtr)state).Target is not TableFunctionInitData tableFunctionInitData)
             {
@@ -380,7 +393,7 @@ internal static class TableFunctionRegistration
             }
 
             _duckdb_v2_data_chunk* chunk;
-            Check(NativeMethodsV2.duckdb_v2_table_function_exec_get_output_chunk(info, &chunk, null));
+            Check(NativeMethodsV2.duckdb_v2_data_source_exec_get_output_chunk(info, &chunk, null));
 
             var logicalTypes = tableFunctionInitData.LogicalTypes;
             writers = tableFunctionInitData.Writers;
@@ -418,7 +431,7 @@ internal static class TableFunctionRegistration
             try
             {
                 void* data;
-                if (NativeMethodsV2.duckdb_v2_table_function_exec_get_bind_data(info, &data, null) == DUCKDB_V2_ERROR.NONE && data != null)
+                if (NativeMethodsV2.duckdb_v2_data_source_exec_get_bind_data(info, &data, null) == DUCKDB_V2_ERROR.NONE && data != null)
                 {
                     bindData = GCHandle.FromIntPtr((IntPtr)data).Target as TableFunctionBindData;
                 }

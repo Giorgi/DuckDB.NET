@@ -6,8 +6,12 @@ using System.CodeDom.Compiler;
 
 namespace DuckDB.NET.Native.V2;
 
+[NativeTypeName("unsigned int")]
 [GeneratedCode("ClangSharp", "23.1.5.0")]
-internal unsafe partial struct _duckdb_v2_table_function_init_global_info
+internal enum DUCKDB_V2_OPERATOR_RESULT : uint
 {
-    public void* internal_ptr;
+    NEED_MORE_INPUT = 0,
+    HAVE_MORE_OUTPUT = 1,
+    FINISHED = 2,
+    MAX_ENUM = 0x7FFFFFFF,
 }

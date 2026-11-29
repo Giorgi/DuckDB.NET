@@ -62,15 +62,15 @@ suppress_gc_transition=(
   duckdb_v2_vector_get_logical_type   # an atomic reference count, no allocation
   duckdb_v2_vector_get_view           # flattens a dictionary's child itself; DuckDB.NET flattens every vector first
   duckdb_v2_logical_type_get_id
-  # Scalar and table function callbacks, per chunk
+  # Scalar function and data source (table function scan) callbacks, per chunk
   duckdb_v2_scalar_function_exec_get_user_data
   duckdb_v2_scalar_function_exec_get_row_count
   duckdb_v2_scalar_function_exec_get_arg_count   # loops over the declared parameters: small and fixed
   duckdb_v2_scalar_function_exec_get_arg
   duckdb_v2_scalar_function_exec_get_result
-  duckdb_v2_table_function_exec_get_global_state
-  duckdb_v2_table_function_exec_get_output_chunk
-  duckdb_v2_table_function_exec_get_bind_data
+  duckdb_v2_data_source_exec_get_global_state
+  duckdb_v2_data_source_exec_get_output_chunk
+  duckdb_v2_data_source_exec_get_bind_data
   # Value getters, per chunk for type parameters (DECIMAL width and scale, ARRAY size, ENUM entries). Only when the
   # getter matches the value's type, as it always does here: otherwise DuckDB casts, which can allocate.
   duckdb_v2_value_get_uint

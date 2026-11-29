@@ -7,7 +7,7 @@ using System.CodeDom.Compiler;
 namespace DuckDB.NET.Native.V2;
 
 [GeneratedCode("ClangSharp", "23.1.5.0")]
-internal unsafe partial struct _duckdb_v2_table_function_progress_info
+internal unsafe partial struct _duckdb_v2_data_source_progress_info
 {
     public void* internal_ptr;
 }

@@ -309,10 +309,15 @@ V2 has no appender. `DuckDBAppender` keeps its API and writes its rows into `Exe
    - 3990 test cases are marked V2-ready. The scalar function tests left out need the appender or materialized
      results.
 6. Table functions (done), registered in `Functions/TableFunctionRegistration.cs`. Named parameters follow "Named parameters and defaults" below. The rest maps one to one:
+   - **Data source:** since v2.1.0-alpha58157 a table function has no scan callbacks of its own. The init and exec
+     callbacks are set on a `duckdb_v2_data_source` (`data_source_create`, `data_source_set_init_global_callback`,
+     `data_source_set_exec_callback`), which the function copies (`table_function_set_data_source`); the source is
+     destroyed right after. Its callbacks read the function's bind data, and, since the source has no user data of
+     its own, the function's user data. The Arrow appender's internal function does the same with its exec callback.
    - **Scan:** V2 scans on one thread and keeps insertion order by default, as V1 does; the data enumerator is not
      thread-safe, so both stay. It is still created per scan init (the global init callback), not per bind, for
      recursive CTEs.
-   - **Output and pushdown:** the output chunk comes from `exec_get_output_chunk`, its row count from
+   - **Output and pushdown:** the output chunk comes from `data_source_exec_get_output_chunk`, its row count from
      `vector_set_size` on its first vector. Projection pushdown and cardinality have direct calls. `count(*)` still
      gets one column from DuckDB (`AQueryThatReadsNoColumnCountsTheRows`); with none there is no vector to size, and
      the code skips it.
@@ -406,12 +411,13 @@ day is not checked. `DuckDBDateConversionTests` pins them against V1's functions
 
 The V2 bindings are generated, so `[SuppressGCTransition]` goes on through `--with-suppressgctransition` in
 `scripts/generate-v2-bindings.sh`, which lists the 19 functions and why. Each of the 174 V2 functions DuckDB.NET calls
-was read in DuckDB's source (`src/main/capi/v2`, fork commit f09095c, the header of v2.1.0-alpha57631):
+was read in DuckDB's source (`src/main/capi/v2`, fork commit f09095c, the header of v2.1.0-alpha57631; the data source exec accessors that
+replaced the table function ones in v2.1.0-alpha58157 at duckdb/duckdb ef9639c, the same field reads):
 
 - Every entry point checks its arguments for null and runs its body in `WithErrorHandler`, which on success returns
   without allocating; only a failure allocates an error info. So the success path decides.
 - **Marked:** what is called per chunk or per column and is a field or pointer read: the chunk and vector accessors,
-  `logical_type_get_id`, the scalar and table function exec accessors, and `value_get_uint`/`_bigint`/`_varchar` for
+  `logical_type_get_id`, the scalar function and data source exec accessors, and `value_get_uint`/`_bigint`/`_varchar` for
   type parameters (DECIMAL width and scale are UINTEGER, an ARRAY size BIGINT, ENUM entries VARCHAR, so the getter
   always matches the value's type; a mismatched getter casts, which can allocate).
 - **Never:** `vector_reference`, `data_chunk_destroy`, `arrow_importer_append` and `arrow_importer_destroy` can drop the
