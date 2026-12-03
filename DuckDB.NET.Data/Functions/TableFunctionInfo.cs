@@ -26,14 +26,11 @@ record NamedParameterDefinition(string Name, Type Type, bool HasDefault = false,
 /// <param name="columnCount">How many columns the function has.</param>
 delegate TableFunctionScan TableFunctionScanFactory(IEnumerable data, int[] projected, int columnCount);
 
-// The connection is the one whose statement bound the function, for the exception of a callback; null when the bind
-// ran outside DuckDBV2CallbackScope.
-class TableFunctionBindData(IReadOnlyList<ColumnInfo> columns, IEnumerable? data, Func<IReadOnlyList<ProjectedColumn>, IEnumerable>? dataFactory, DuckDBV2Connection? connection)
+class TableFunctionBindData(IReadOnlyList<ColumnInfo> columns, IEnumerable? data, Func<IReadOnlyList<ProjectedColumn>, IEnumerable>? dataFactory)
 {
     public IReadOnlyList<ColumnInfo> Columns { get; } = columns;
     public IEnumerable? Data { get; } = data;
     public Func<IReadOnlyList<ProjectedColumn>, IEnumerable>? DataFactory { get; } = dataFactory;
-    public DuckDBV2Connection? Connection { get; } = connection;
 }
 
 class TableFunctionInitData(TableFunctionScan? scan, DuckDBV2LogicalType[] logicalTypes) : IDisposable

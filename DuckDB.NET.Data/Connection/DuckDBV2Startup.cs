@@ -66,7 +66,18 @@ internal static unsafe class DuckDBV2Startup
         _duckdb_v2_connection* connection;
         NativeMethodsV2.duckdb_v2_connection_create(lease.Pointer, &connection, &error).ThrowIfFailed(ref error, "Connecting to the database failed");
 
-        return new DuckDBV2Connection(connection);
+        var result = new DuckDBV2Connection(connection);
+        try
+        {
+            UdfErrors.ConfigureConnection(result);
+        }
+        catch
+        {
+            result.Dispose();
+            throw;
+        }
+
+        return result;
     }
 
     /// <summary>

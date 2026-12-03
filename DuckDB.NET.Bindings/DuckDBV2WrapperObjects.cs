@@ -64,13 +64,21 @@ internal sealed unsafe class DuckDBV2Instance(_duckdb_v2_instance* pointer) : Du
 internal sealed unsafe class DuckDBV2Connection(_duckdb_v2_connection* pointer) : DuckDBV2SafeHandle<_duckdb_v2_connection>(pointer)
 {
     /// <summary>
-    /// The exception a C# function threw while a statement of this connection ran. The function's callbacks find
-    /// this connection through their bind data, store the exception here and report only its message to DuckDB; the
-    /// command attaches it to the <c>DuckDBException</c> for the failure. Set from DuckDB's worker threads.
+    /// Where a C# function leaves the exception it threw while a statement of this connection ran. It is registered
+    /// on the native connection as DuckDB connection state, which the function's callbacks look up through their
+    /// context; they report only the message to DuckDB, and the command attaches the exception to the
+    /// <c>DuckDBException</c> for the failure. Set from DuckDB's worker threads. A separate object, so that the
+    /// state does not keep this handle, and with it the native connection, alive.
     /// </summary>
-    internal Exception? CallbackException;
+    internal readonly CallbackExceptionSlot CallbackErrors = new();
 
     protected override DUCKDB_V2_ERROR Destroy(_duckdb_v2_connection** pointer) => NativeMethodsV2.duckdb_v2_connection_destroy(pointer);
+}
+
+/// <summary>The exception a C# function threw, kept for the command (<see cref="DuckDBV2Connection.CallbackErrors"/>).</summary>
+internal sealed class CallbackExceptionSlot
+{
+    internal Exception? Exception;
 }
 
 /// <summary>A result. Destroying it before its end aborts the statement.</summary>

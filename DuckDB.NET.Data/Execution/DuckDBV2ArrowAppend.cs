@@ -357,7 +357,7 @@ internal static unsafe class DuckDBV2ArrowAppend
     {
         if (connection is not null)
         {
-            connection.CallbackException = exception;
+            connection.CallbackErrors.Exception = exception;
         }
 
         // DuckDB puts the error type before the text it is given, so a DuckDB error passed on keeps its type only once.

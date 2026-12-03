@@ -37,7 +37,7 @@ internal static class DuckDBErrorCodeExtensions
             return;
         }
 
-        Throw(code, ref errorInfo, fallbackMessage, Interlocked.Exchange(ref connection.CallbackException, null));
+        Throw(code, ref errorInfo, fallbackMessage, Interlocked.Exchange(ref connection.CallbackErrors.Exception, null));
     }
 
     private static unsafe void Throw(DUCKDB_V2_ERROR code, ref _duckdb_v2_error_info* errorInfo, string? fallbackMessage, Exception? innerException)

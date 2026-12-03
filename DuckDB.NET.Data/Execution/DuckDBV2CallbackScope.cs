@@ -30,7 +30,7 @@ internal static class DuckDBV2CallbackScope
     /// </summary>
     public static Scope EnterExecution(DuckDBV2Connection connection)
     {
-        connection.CallbackException = null;
+        connection.CallbackErrors.Exception = null;
         return Enter(connection);
     }
 

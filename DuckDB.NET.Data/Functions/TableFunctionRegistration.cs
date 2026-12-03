@@ -177,12 +177,9 @@ internal static class TableFunctionRegistration
     private static InvalidOperationException InvalidDefault(string functionName, NamedParameterDefinition parameter, Exception exception) =>
         new($"The default '{parameter.Default}' of named parameter '{parameter.Name}' of table function '{functionName}' is not a {parameter.Type.Name}: {exception.Message}", exception);
 
-    // Binding runs on the thread of the statement's connection (DuckDBV2CallbackScope): the connection goes into the bind
-    // data, for the init and exec callbacks, which run on DuckDB's worker threads (UdfErrors).
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static unsafe void Bind(_duckdb_v2_function_bind_info* info, _duckdb_v2_table_function_bind_info* result, _duckdb_v2_context* context, _duckdb_v2_error_info** err)
     {
-        var connection = UdfErrors.TableFunctionBound();
         DuckDBV2ValueReader[] positional = [];
         Dictionary<string, IDuckDBValueReader> named = [];
 
@@ -252,7 +249,7 @@ internal static class TableFunctionRegistration
                 Check(NativeMethodsV2.duckdb_v2_table_function_bind_set_cardinality(result, cardinality.Value, cardinality.IsExact ? (byte)1 : (byte)0, null));
             }
 
-            var bindData = new TableFunctionBindData(tableFunctionData.Columns, tableFunctionData.Data, tableFunctionData.DataFactory, connection);
+            var bindData = new TableFunctionBindData(tableFunctionData.Columns, tableFunctionData.Data, tableFunctionData.DataFactory);
             var opaque = new duckdb_v2_opaque { ptr = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(bindData)), destroy = &FreeHandle };
             if (NativeMethodsV2.duckdb_v2_function_bind_set_bind_data(info, &opaque, null) != DUCKDB_V2_ERROR.NONE)
             {
@@ -262,7 +259,7 @@ internal static class TableFunctionRegistration
         }
         catch (Exception ex)
         {
-            ReportError(connection, *err, ex);
+            ReportError(context, *err, ex);
         }
         finally
         {
@@ -374,7 +371,7 @@ internal static class TableFunctionRegistration
         }
         catch (Exception ex)
         {
-            ReportError(bindData?.Connection, *err, ex);
+            ReportError(context, *err, ex);
         }
     }
 
@@ -427,21 +424,7 @@ internal static class TableFunctionRegistration
         }
         catch (Exception ex)
         {
-            TableFunctionBindData? bindData = null;
-            try
-            {
-                void* data;
-                if (NativeMethodsV2.duckdb_v2_data_source_exec_get_bind_data(info, &data, null) == DUCKDB_V2_ERROR.NONE && data != null)
-                {
-                    bindData = GCHandle.FromIntPtr((IntPtr)data).Target as TableFunctionBindData;
-                }
-            }
-            catch
-            {
-                // Without the connection we still report the error message
-            }
-
-            ReportError(bindData?.Connection, *err, ex);
+            ReportError(context, *err, ex);
         }
         finally
         {
@@ -463,10 +446,10 @@ internal static class TableFunctionRegistration
         }
     }
 
-    // The exception goes to UdfErrors, with the connection the function was bound on; DuckDB gets the message.
-    private static unsafe void ReportError(DuckDBV2Connection? connection, _duckdb_v2_error_info* err, Exception exception)
+    // The exception goes to UdfErrors, with the context of the statement; DuckDB gets the message.
+    private static unsafe void ReportError(_duckdb_v2_context* context, _duckdb_v2_error_info* err, Exception exception)
     {
-        UdfErrors.TableFunctionFailed(connection, exception);
+        UdfErrors.FunctionFailed(context, exception);
 
         ScalarFunctionRegistration.SetError(err, exception.Message);
     }

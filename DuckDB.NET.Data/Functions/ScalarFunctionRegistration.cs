@@ -86,7 +86,6 @@ internal static class ScalarFunctionRegistration
                                                                        DUCKDB_V2_FUNCTION_PROPERTY_VALUE.DUCKDB_V2_FUNCTION_PROPERTY_NULL_HANDLING_SPECIAL, &error).ThrowIfFailed(ref error);
             }
 
-            UdfErrors.ConfigureScalarFunction(function);
             NativeMethodsV2.duckdb_v2_scalar_function_set_exec_callback(function, &ScalarFunctionCallback, &error).ThrowIfFailed(ref error);
 
             // From here DuckDB owns the info: it destroys it with the function, or with the registered function.
@@ -179,7 +178,7 @@ internal static class ScalarFunctionRegistration
         }
         catch (Exception ex)
         {
-            UdfErrors.ScalarFunctionFailed(info, ex);
+            UdfErrors.FunctionFailed(context, ex);
 
             SetError(*err, ex.Message);
         }
