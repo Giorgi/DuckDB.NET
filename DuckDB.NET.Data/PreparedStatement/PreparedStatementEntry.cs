@@ -68,8 +68,9 @@ internal sealed unsafe class PreparedStatementEntry : IDisposable
         using var lease = statement.Acquire();
         var pointer = lease.Pointer;
 
-        // Executing a prepared statement binds it again, and calls the callbacks of C# functions.
-        using var scope = DuckDBV2CallbackScope.EnterExecution(connection);
+        // Executing a prepared statement binds it again, and calls C# functions. An exception left from an earlier
+        // execution, whose error DuckDB never reported (TRY), must not be attached to this one's.
+        connection.CallbackErrors.Exception = null;
 
         _duckdb_v2_error_info* error = null;
         _duckdb_v2_result* result;
@@ -92,7 +93,9 @@ internal sealed unsafe class PreparedStatementEntry : IDisposable
         using var lease = statement.Acquire();
         var pointer = lease.Pointer;
 
-        using var scope = DuckDBV2CallbackScope.EnterExecution(connection);
+        // An exception left from an earlier execution, whose error DuckDB never reported (TRY), must not be attached
+        // to this one's.
+        connection.CallbackErrors.Exception = null;
 
         _duckdb_v2_error_info* error = null;
         _duckdb_v2_arrow_result* result;

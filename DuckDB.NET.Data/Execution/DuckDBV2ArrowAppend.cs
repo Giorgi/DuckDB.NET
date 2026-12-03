@@ -324,7 +324,13 @@ internal static unsafe class DuckDBV2ArrowAppend
         }
         catch (Exception exception)
         {
-            ReportError(state?.Connection ?? DuckDBV2CallbackScope.Current, *err, exception);
+            // Without an appender's state, the connection that runs the statement is found through the context.
+            if (state is null)
+            {
+                Connection.UdfErrors.FunctionFailed(context, exception);
+            }
+
+            ReportError(state?.Connection, *err, exception);
         }
     }
 

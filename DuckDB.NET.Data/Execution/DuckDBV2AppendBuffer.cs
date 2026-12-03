@@ -277,7 +277,10 @@ internal sealed unsafe class DuckDBV2AppendBuffer : IDisposable
     private void Execute(DuckDBV2PreparedStatement prepared, DuckDBV2Value[]? values)
     {
         using var lease = prepared.Acquire();
-        using var scope = DuckDBV2CallbackScope.EnterExecution(connection);
+
+        // An exception left from an earlier execution, whose error DuckDB never reported (TRY), must not be attached
+        // to this one's.
+        connection.CallbackErrors.Exception = null;
 
         var count = values?.Length ?? 0;
         var names = stackalloc sbyte*[Math.Max(count, 1)];
@@ -336,7 +339,7 @@ internal sealed unsafe class DuckDBV2AppendBuffer : IDisposable
             }
 
             using var connectionLease = connection.Acquire();
-            using var scope = DuckDBV2CallbackScope.EnterExecution(connection);
+            connection.CallbackErrors.Exception = null;
             _duckdb_v2_prepared_statement* prepared;
             var code = NativeMethodsV2.duckdb_v2_prepared_statement_create(connectionLease.Pointer, statementLease.Pointer, 0, &prepared, &error);
 

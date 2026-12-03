@@ -284,28 +284,32 @@ V2 has no appender. `DuckDBAppender` keeps its API and writes its rows into `Exe
      which DuckDB casts them to; an argument of an ANY parameter (`object`) is read as the type its vector has. The
      stage 4 writers write the result (`exec_get_result`).
    - The types come from `DuckDBV2Types.ForClrType`, so `ScalarFunctionRegistration.Register` takes CLR types.
-   - The bind callback and the exception slot are in `Connection/UdfErrors.cs`, which develop introduced for
-     ExtensionKit: on V2 it uses `DuckDBV2CallbackScope` instead of `UdfExceptionStore`.
+   - What happens to a function's exception is in `Connection/UdfErrors.cs`, which develop introduced for
+     ExtensionKit: on V2 it uses DuckDB connection state instead of `UdfExceptionStore`.
    - Named parameters are not registered yet: V1 scalar functions had none. When they are added, they follow
      "Named parameters and defaults" below, as table functions do.
    - Not measured against V1 yet: the readers are made per chunk, as with V1, now from V2 types.
    - **The exception of a C# UDF** reaches the command without passing through the error text. V2 has no
-     connection id, and a callback cannot see its connection, so `UdfExceptionStore` cannot keep its key. Instead the
-     connection puts itself in a `[ThreadStatic]` before each native call that can bind; the function's bind
-     callback hands the connection's exception slot to the exec callbacks as bind data (`bind_set_bind_data`,
-     `exec_get_bind_data`); the exec callback stores the exception there and sets only DuckDB's error code and text,
-     and the command attaches it as `InnerException`. That also ends the flaky failures from connection ids that
-     repeat across databases.
+     connection id, so `UdfExceptionStore` cannot keep its key. Instead every native connection registers its
+     exception slot as DuckDB connection state when it is opened (`connection_get_or_create_state`, key
+     `duckdbnet_callback_exception`). A callback that fails looks the slot up through the context it was given
+     (`context_get_state`), which is the context of the statement on whichever thread the callback runs, stores the
+     exception there and sets only DuckDB's error code and text; the command attaches it as `InnerException`. The
+     lookup runs only on failure. That also ends the flaky failures from connection ids that repeat across databases.
+   - Until the state API (December 2026) the connection put itself in a `[ThreadStatic]` before each native call
+     that could bind, and the function's bind callback handed it to the other callbacks as bind data. That needed a
+     bind callback on every scalar function, and lost the exception of a bind that ran on another thread.
    - **Checked first** (`V2ScalarBindProbeTests`, 5 runs): bind runs on the calling thread for an unprepared query,
      at `Prepare()` (twice) and again at every execution of a prepared statement with parameters, and after the
      table under a prepared statement is replaced. Exec runs on up to four threads, sometimes not on the caller's, and
      always sees the bind data of the current execution. An error the exec callback sets reaches the command as
      "Invalid Input Error: <text>". The bind data is destroyed.
-   - **The slot** is `DuckDBV2Connection.CallbackException`, and `DuckDBV2CallbackScope` is the `[ThreadStatic]`. An
-     error DuckDB never reports can leave an exception in it (`TRY(f(x))` turns the error into NULL), so each
-     execution clears it (`EnterExecution`). `ThrowIfFailed(ref error, connection)` attaches it, on executing,
+   - **The slot** is `DuckDBV2Connection.CallbackErrors`, an object of its own, so that the state does not keep the
+     connection, and with it the native connection, alive. An error DuckDB never reports can leave an exception in
+     it (`TRY(f(x))` turns the error into NULL), so each execution and prepare clears it first. `ThrowIfFailed(ref error, connection)` attaches it, on executing,
      preparing, fetching and draining. `V2ScalarFunctionTests` checks a function registered on one connection and run
-     on another of the same database, a swallowed error, and every execution of a prepared statement.
+     on another of the same database, a swallowed error, and every execution of a prepared statement;
+     `V2CallbackStateTests` two connections failing at once, and a connection never disposed being collected.
    - 3990 test cases are marked V2-ready. The scalar function tests left out need the appender or materialized
      results.
 6. Table functions (done), registered in `Functions/TableFunctionRegistration.cs`. Named parameters follow "Named parameters and defaults" below. The rest maps one to one:
@@ -321,8 +325,8 @@ V2 has no appender. `DuckDBAppender` keeps its API and writes its rows into `Exe
      `vector_set_size` on its first vector. Projection pushdown and cardinality have direct calls. `count(*)` still
      gets one column from DuckDB (`AQueryThatReadsNoColumnCountsTheRows`); with none there is no vector to size, and
      the code skips it.
-   - **Exceptions:** through the bind data, as for scalar functions; the bind callback is ours, so the connection
-     goes next to the function's data.
+   - **Exceptions:** through the connection state, as for scalar functions, from the bind, the init and the exec
+     callbacks.
    - **Parameter values:** V2 hands values (`function_bind_get_arg_value`), read by `DuckDBV2ValueReader`, which has
      the conversions V1's `DuckDBValue.GetValue<T>` had, case for case (`DuckDBValue` is gone, see "V1 code that is
      gone"). A LIST parameter cannot be read, as with V1.

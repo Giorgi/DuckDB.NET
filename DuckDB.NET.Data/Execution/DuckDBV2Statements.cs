@@ -91,8 +91,9 @@ internal static unsafe class DuckDBV2Statements
         ulong parameterCount;
         NativeMethodsV2.duckdb_v2_sql_statement_get_parameter_count(statementLease.Pointer, &parameterCount, &error).ThrowIfFailed(ref error);
 
-        // Preparing binds the statement, and the bind callbacks of C# functions look for the connection.
-        using var scope = DuckDBV2CallbackScope.EnterExecution(connection);
+        // Preparing binds the statement, which can call C# functions. An exception left from an earlier execution,
+        // whose error DuckDB never reported (TRY), must not be attached to this one's.
+        connection.CallbackErrors.Exception = null;
 
         _duckdb_v2_prepared_statement* prepared;
         var code = NativeMethodsV2.duckdb_v2_prepared_statement_create(connectionLease.Pointer, statementLease.Pointer, 0, &prepared, &error);
@@ -159,8 +160,9 @@ internal static unsafe class DuckDBV2Statements
         var connectionPointer = connectionLease.Pointer;
         var statementPointer = statementLease.Pointer;
 
-        // Binding and executing call the callbacks of C# functions, which look for the connection.
-        using var scope = DuckDBV2CallbackScope.EnterExecution(connection);
+        // Binding and executing call C# functions. An exception left from an earlier execution, whose error DuckDB
+        // never reported (TRY), must not be attached to this one's.
+        connection.CallbackErrors.Exception = null;
 
         _duckdb_v2_error_info* error = null;
         DUCKDB_V2_STATEMENT_TYPE statementType;
@@ -197,7 +199,9 @@ internal static unsafe class DuckDBV2Statements
         var connectionPointer = connectionLease.Pointer;
         var statementPointer = statementLease.Pointer;
 
-        using var scope = DuckDBV2CallbackScope.EnterExecution(connection);
+        // An exception left from an earlier execution, whose error DuckDB never reported (TRY), must not be attached
+        // to this one's.
+        connection.CallbackErrors.Exception = null;
 
         _duckdb_v2_error_info* error = null;
         ulong parameterCount;

@@ -13,7 +13,7 @@ before changing them, read `DataChunk/Writer/DESIGN.md`.
 
 **On `nightly-vnext` (the C API V2 migration) this folder is on V2, and ExtensionKit cannot compile it.** The code
 here takes the native V2 connection (`DuckDBV2Connection`) and calls `NativeMethodsV2`, and `UdfErrors` keeps a
-function's exception on that connection, found through `DuckDBV2CallbackScope`. The rules below are develop's, for
+function's exception on the connection that ran the statement, found through DuckDB connection state. The rules below are develop's, for
 the V1 code that ExtensionKit compiles; on this branch the first two read "the native V2 connection" and "only
 through `NativeMethodsV2`". ExtensionKit follows this folder again once it builds extensions on V2 as well
 (docs/V2-MIGRATION.md, stages 5 and 6).

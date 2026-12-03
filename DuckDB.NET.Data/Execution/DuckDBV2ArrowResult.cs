@@ -100,7 +100,6 @@ internal sealed unsafe class DuckDBV2ArrowResult : IDisposable
         try
         {
             using var lease = result.Acquire();
-            using var scope = DuckDBV2CallbackScope.Enter(Connection);
             _duckdb_v2_error_info* error = null;
             NativeMethodsV2.duckdb_v2_arrow_result_fetch_array(lease.Pointer, (ArrowArray*)array, &error).ThrowIfFailed(ref error, Connection, "Fetching the result failed");
         }
@@ -124,7 +123,6 @@ internal sealed unsafe class DuckDBV2ArrowResult : IDisposable
     public void Drain()
     {
         using var lease = result.Acquire();
-        using var scope = DuckDBV2CallbackScope.Enter(Connection);
         _duckdb_v2_error_info* error = null;
         ulong rowsChanged;
         NativeMethodsV2.duckdb_v2_arrow_result_drain(lease.Pointer, &rowsChanged, &error).ThrowIfFailed(ref error, Connection, "Executing the statement failed");
