@@ -299,11 +299,9 @@ V2 has no appender. `DuckDBAppender` keeps its API and writes its rows into `Exe
    - Until the state API (December 2026) the connection put itself in a `[ThreadStatic]` before each native call
      that could bind, and the function's bind callback handed it to the other callbacks as bind data. That needed a
      bind callback on every scalar function, and lost the exception of a bind that ran on another thread.
-   - **Checked first** (`V2ScalarBindProbeTests`, 5 runs): bind runs on the calling thread for an unprepared query,
-     at `Prepare()` (twice) and again at every execution of a prepared statement with parameters, and after the
-     table under a prepared statement is replaced. Exec runs on up to four threads, sometimes not on the caller's, and
-     always sees the bind data of the current execution. An error the exec callback sets reaches the command as
-     "Invalid Input Error: <text>". The bind data is destroyed.
+     The probe that checked that design (bind on the calling thread, exec on up to four threads with the bind data
+     of the current execution) was removed with it. An error a callback sets reaches the command as
+     "Invalid Input Error: <text>".
    - **The slot** is `DuckDBV2Connection.CallbackErrors`, an object of its own, so that the state does not keep the
      connection, and with it the native connection, alive. An error DuckDB never reports can leave an exception in
      it (`TRY(f(x))` turns the error into NULL), so each execution and prepare clears it first. `ThrowIfFailed(ref error, connection)` attaches it, on executing,
