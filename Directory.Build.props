@@ -1,10 +1,11 @@
 <Project>
-  <PropertyGroup Label="Ensure SolutionName is defined for project level pipeline">
-    <SolutionName Condition="'$(SolutionName)' == ''">$([System.IO.Path]::GetFileNameWithoutExtension($([System.IO.Directory]::GetFiles("$(MSBuildThisFileDirectory)", "*.slnx")[0])))</SolutionName>
+  <!-- Not $(SolutionName): building these projects from another solution passes that solution's name as a global property. -->
+  <PropertyGroup Label="Name assemblies after the local solution">
+    <LocalSolutionName>$([System.IO.Path]::GetFileNameWithoutExtension($([System.IO.Directory]::GetFiles("$(MSBuildThisFileDirectory)", "*.slnx")[0])))</LocalSolutionName>
   </PropertyGroup>
 
   <PropertyGroup Label="Configure assembly names and namespaces">
-    <AssemblyName>$(SolutionName).$(MSBuildProjectName)</AssemblyName>
+    <AssemblyName>$(LocalSolutionName).$(MSBuildProjectName)</AssemblyName>
     <RootNamespace>$(AssemblyName)</RootNamespace>
   </PropertyGroup>
 
