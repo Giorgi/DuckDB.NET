@@ -58,6 +58,7 @@ public enum DuckDBErrorCode
     DatabaseSequence = 6005,
     DatabaseStatistics = 6006,
     DatabaseSerialization = 6007,
+    DatabaseCorruption = 6008,
 
     ConfigurationSettings = 7001,
     ConfigurationInvalid = 7002,

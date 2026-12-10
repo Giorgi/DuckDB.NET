@@ -132,6 +132,7 @@ internal static class DuckDBErrorCodeExtensions
         DuckDBErrorCode.DatabaseSequence => DuckDBErrorType.Sequence,
         DuckDBErrorCode.DatabaseStatistics => DuckDBErrorType.Stat,
         DuckDBErrorCode.DatabaseSerialization => DuckDBErrorType.Serialization,
+        DuckDBErrorCode.DatabaseCorruption => DuckDBErrorType.DataCorruption,
 
         DuckDBErrorCode.ConfigurationSettings => DuckDBErrorType.Settings,
         // INVALID_CONFIGURATION has no DuckDBErrorType of its own.

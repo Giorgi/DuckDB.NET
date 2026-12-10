@@ -11,5 +11,6 @@ namespace DuckDB.NET.Native.V2;
 internal enum DUCKDB_V2_TABLE_VIRTUAL_COLUMN : uint
 {
     FILE_ROW_NUMBER = 0,
+    EMPTY = 1,
     MAX_ENUM = 0x7FFFFFFF,
 }
