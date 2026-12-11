@@ -9,6 +9,7 @@ Upgrading from 1.x: https://duckdb.net/docs/upgrade-to-2.0.html
 All changes: https://duckdb.net/docs/release-notes/2.0.html
 
 New features:
+- Targets .NET 11, as well as .NET 8 and .NET 10
 - Int128 and UInt128 for HUGEINT and UHUGEINT, in reads, the appenders, functions and parameters (#370)
 - DuckDBCommand.Prepare() prepares the statement and keeps it on the connection
 - DuckDBArrowAppender appends Apache Arrow record batches and streams to a table
