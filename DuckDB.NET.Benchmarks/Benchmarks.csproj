@@ -29,7 +29,7 @@
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageReference Include="Dapper" Version="2.1.89" />
+    <PackageReference Include="Dapper" Version="2.1.100" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseNuGet)' != 'true'">
