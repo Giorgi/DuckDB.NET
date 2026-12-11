@@ -20,7 +20,7 @@ internal sealed class StringVectorDataReader : VectorDataReaderBase
         return DuckDBType switch
         {
             DuckDBType.Bit => GetBitString<T>(offset),
-            DuckDBType.Blob => typeof(T) == typeof(Stream)
+            DuckDBType.Blob or DuckDBType.Geometry => typeof(T) == typeof(Stream)
                 ? (T)(object)GetStream(offset)
                 : (T)(object)GetBytes(offset),
             DuckDBType.Varchar => (T)(object)GetString(offset),
@@ -33,7 +33,7 @@ internal sealed class StringVectorDataReader : VectorDataReaderBase
         return DuckDBType switch
         {
             DuckDBType.Bit => GetBitString(offset),
-            DuckDBType.Blob => targetType == typeof(Stream) ? GetStream(offset) : GetBytes(offset),
+            DuckDBType.Blob or DuckDBType.Geometry => targetType == typeof(Stream) ? GetStream(offset) : GetBytes(offset),
             DuckDBType.Varchar => GetString(offset),
             _ => base.GetValueCore(offset, targetType)
         };
