@@ -18,6 +18,7 @@ public enum DuckDBErrorCode
     IoGeneral = 1004,
     IoNetwork = 1005,
     IoHttp = 1006,
+    IoFileExists = 1007,
 
     InputInvalid = 2001,
     InputParameterInvalid = 2002,

@@ -7,7 +7,7 @@ using System.CodeDom.Compiler;
 namespace DuckDB.NET.Native.V2;
 
 [GeneratedCode("ClangSharp", "23.1.5.0")]
-internal unsafe partial struct _duckdb_v2_file_open_options
+internal unsafe partial struct _duckdb_v2_file_listing
 {
     public void* internal_ptr;
 }

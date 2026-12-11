@@ -145,7 +145,8 @@ internal static class DuckDBErrorCodeExtensions
         DuckDBErrorCode.RuntimeNullPointer => DuckDBErrorType.NullPointer,
 
         // The codes V2 adds, which no engine exception type produces.
-        DuckDBErrorCode.IoFileNotFound or DuckDBErrorCode.IoReadFailure or DuckDBErrorCode.IoEof => DuckDBErrorType.Io,
+        DuckDBErrorCode.IoFileNotFound or DuckDBErrorCode.IoReadFailure or DuckDBErrorCode.IoEof or DuckDBErrorCode.IoFileExists
+            => DuckDBErrorType.Io,
         DuckDBErrorCode.InputParameterInvalid or DuckDBErrorCode.InputMetadataDeferred => DuckDBErrorType.InvalidInput,
 
         // RESOURCE_IN_USE (a connection with an open result, an environment with live instances), API misuse, and

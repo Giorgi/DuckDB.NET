@@ -329,19 +329,7 @@ internal static unsafe partial class NativeMethodsV2
     public static extern DUCKDB_V2_ERROR duckdb_v2_connection_get_file_system([NativeTypeName("duckdb_v2_connection_handle")] _duckdb_v2_connection* conn, [NativeTypeName("duckdb_v2_file_system_handle *")] _duckdb_v2_file_system** file_system, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern DUCKDB_V2_ERROR duckdb_v2_file_open_options_create([NativeTypeName("duckdb_v2_file_system_handle")] _duckdb_v2_file_system* file_system, [NativeTypeName("duckdb_v2_file_open_options_handle *")] _duckdb_v2_file_open_options** options, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
-
-    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern DUCKDB_V2_ERROR duckdb_v2_file_open_options_set_flag([NativeTypeName("duckdb_v2_file_open_options_handle")] _duckdb_v2_file_open_options* options, DUCKDB_V2_FILE_FLAG flag, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
-
-    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern DUCKDB_V2_ERROR duckdb_v2_file_open_options_set_value([NativeTypeName("duckdb_v2_file_open_options_handle")] _duckdb_v2_file_open_options* options, [NativeTypeName("const char *")] sbyte* name, [NativeTypeName("idx_t")] ulong name_length, [NativeTypeName("duckdb_v2_value_handle")] _duckdb_v2_value* value, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
-
-    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern DUCKDB_V2_ERROR duckdb_v2_file_open_options_destroy([NativeTypeName("duckdb_v2_file_open_options_handle *")] _duckdb_v2_file_open_options** options);
-
-    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern DUCKDB_V2_ERROR duckdb_v2_file_system_open([NativeTypeName("duckdb_v2_file_system_handle")] _duckdb_v2_file_system* file_system, [NativeTypeName("const char *")] sbyte* file_path, [NativeTypeName("idx_t")] ulong file_path_length, [NativeTypeName("duckdb_v2_file_open_options_handle")] _duckdb_v2_file_open_options* options, [NativeTypeName("duckdb_v2_file_handle *")] _duckdb_v2_file** file, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_system_open([NativeTypeName("duckdb_v2_file_system_handle")] _duckdb_v2_file_system* file_system, [NativeTypeName("const char *")] sbyte* file_path, [NativeTypeName("idx_t")] ulong file_path_length, [NativeTypeName("const DUCKDB_V2_FILE_FLAG *")] DUCKDB_V2_FILE_FLAG* flags, [NativeTypeName("idx_t")] ulong flag_count, [NativeTypeName("duckdb_v2_file_metadata_view_handle")] _duckdb_v2_file_metadata_view* metadata, [NativeTypeName("duckdb_v2_file_handle *")] _duckdb_v2_file** file, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern DUCKDB_V2_ERROR duckdb_v2_file_system_path_exists([NativeTypeName("duckdb_v2_file_system_handle")] _duckdb_v2_file_system* file_system, [NativeTypeName("const char *")] sbyte* path, [NativeTypeName("idx_t")] ulong path_length, bool* out_exists, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
@@ -368,10 +356,10 @@ internal static unsafe partial class NativeMethodsV2
     public static extern DUCKDB_V2_ERROR duckdb_v2_file_write([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, [NativeTypeName("const void *")] void* buffer, [NativeTypeName("idx_t")] ulong buffer_size, [NativeTypeName("idx_t *")] ulong* bytes_written, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern DUCKDB_V2_ERROR duckdb_v2_file_read_at([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, void* buffer, [NativeTypeName("idx_t")] ulong buffer_size, [NativeTypeName("idx_t")] ulong location, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_read_at([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, void* buffer, [NativeTypeName("idx_t")] ulong buffer_size, [NativeTypeName("idx_t")] ulong location, [NativeTypeName("idx_t *")] ulong* bytes_read, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern DUCKDB_V2_ERROR duckdb_v2_file_write_at([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, [NativeTypeName("const void *")] void* buffer, [NativeTypeName("idx_t")] ulong buffer_size, [NativeTypeName("idx_t")] ulong location, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_write_at([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, [NativeTypeName("const void *")] void* buffer, [NativeTypeName("idx_t")] ulong buffer_size, [NativeTypeName("idx_t")] ulong location, [NativeTypeName("idx_t *")] ulong* bytes_written, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern DUCKDB_V2_ERROR duckdb_v2_file_tell([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, [NativeTypeName("idx_t *")] ulong* position, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
@@ -386,7 +374,94 @@ internal static unsafe partial class NativeMethodsV2
     public static extern DUCKDB_V2_ERROR duckdb_v2_file_sync([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_truncate([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, [NativeTypeName("idx_t")] ulong size, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_abort([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern DUCKDB_V2_ERROR duckdb_v2_file_close([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_system_stat([NativeTypeName("duckdb_v2_file_system_handle")] _duckdb_v2_file_system* file_system, [NativeTypeName("const char *")] sbyte* path, [NativeTypeName("idx_t")] ulong path_length, [NativeTypeName("duckdb_v2_file_metadata_handle *")] _duckdb_v2_file_metadata** metadata, bool* exists, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_system_list([NativeTypeName("duckdb_v2_file_system_handle")] _duckdb_v2_file_system* file_system, [NativeTypeName("const char *")] sbyte* path, [NativeTypeName("idx_t")] ulong path_length, [NativeTypeName("duckdb_v2_file_listing_handle *")] _duckdb_v2_file_listing** listing, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_system_create_directory([NativeTypeName("duckdb_v2_file_system_handle")] _duckdb_v2_file_system* file_system, [NativeTypeName("const char *")] sbyte* path, [NativeTypeName("idx_t")] ulong path_length, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_system_remove_directory([NativeTypeName("duckdb_v2_file_system_handle")] _duckdb_v2_file_system* file_system, [NativeTypeName("const char *")] sbyte* path, [NativeTypeName("idx_t")] ulong path_length, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_create([NativeTypeName("duckdb_v2_file_metadata_handle *")] _duckdb_v2_file_metadata** metadata, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_stat([NativeTypeName("duckdb_v2_file_handle")] _duckdb_v2_file* file, [NativeTypeName("duckdb_v2_file_metadata_handle *")] _duckdb_v2_file_metadata** metadata, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_as_view([NativeTypeName("duckdb_v2_file_metadata_handle")] _duckdb_v2_file_metadata* metadata, [NativeTypeName("duckdb_v2_file_metadata_view_handle *")] _duckdb_v2_file_metadata_view** view, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_view_get_type([NativeTypeName("duckdb_v2_file_metadata_view_handle")] _duckdb_v2_file_metadata_view* metadata, DUCKDB_V2_FILE_TYPE* type, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_view_get_size([NativeTypeName("duckdb_v2_file_metadata_view_handle")] _duckdb_v2_file_metadata_view* metadata, [NativeTypeName("idx_t *")] ulong* size, bool* is_known, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_view_get_last_modified([NativeTypeName("duckdb_v2_file_metadata_view_handle")] _duckdb_v2_file_metadata_view* metadata, [NativeTypeName("int64_t *")] long* last_modified, bool* is_known, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_view_get_version_tag([NativeTypeName("duckdb_v2_file_metadata_view_handle")] _duckdb_v2_file_metadata_view* metadata, [NativeTypeName("const char **")] sbyte** version_tag, [NativeTypeName("idx_t *")] ulong* version_tag_length, bool* is_known, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_view_get_value([NativeTypeName("duckdb_v2_file_metadata_view_handle")] _duckdb_v2_file_metadata_view* metadata, [NativeTypeName("const char *")] sbyte* name, [NativeTypeName("idx_t")] ulong name_length, [NativeTypeName("duckdb_v2_value_handle *")] _duckdb_v2_value** value, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_set_value([NativeTypeName("duckdb_v2_file_metadata_handle")] _duckdb_v2_file_metadata* metadata, [NativeTypeName("const char *")] sbyte* name, [NativeTypeName("idx_t")] ulong name_length, [NativeTypeName("duckdb_v2_value_handle")] _duckdb_v2_value* value, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_copy([NativeTypeName("duckdb_v2_file_metadata_handle")] _duckdb_v2_file_metadata* target, [NativeTypeName("duckdb_v2_file_metadata_view_handle")] _duckdb_v2_file_metadata_view* source, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_set_type([NativeTypeName("duckdb_v2_file_metadata_handle")] _duckdb_v2_file_metadata* metadata, DUCKDB_V2_FILE_TYPE type, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_set_size([NativeTypeName("duckdb_v2_file_metadata_handle")] _duckdb_v2_file_metadata* metadata, [NativeTypeName("idx_t")] ulong size, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_set_last_modified([NativeTypeName("duckdb_v2_file_metadata_handle")] _duckdb_v2_file_metadata* metadata, [NativeTypeName("int64_t")] long last_modified, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_set_version_tag([NativeTypeName("duckdb_v2_file_metadata_handle")] _duckdb_v2_file_metadata* metadata, [NativeTypeName("const char *")] sbyte* version_tag, [NativeTypeName("idx_t")] ulong version_tag_length, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_metadata_destroy([NativeTypeName("duckdb_v2_file_metadata_handle *")] _duckdb_v2_file_metadata** metadata);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_listing_create([NativeTypeName("duckdb_v2_file_listing_handle *")] _duckdb_v2_file_listing** listing, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_listing_add_entry([NativeTypeName("duckdb_v2_file_listing_handle")] _duckdb_v2_file_listing* listing, [NativeTypeName("const char *")] sbyte* path, [NativeTypeName("idx_t")] ulong path_length, DUCKDB_V2_FILE_TYPE type, [NativeTypeName("duckdb_v2_file_metadata_view_handle")] _duckdb_v2_file_metadata_view* metadata, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_listing_as_view([NativeTypeName("duckdb_v2_file_listing_handle")] _duckdb_v2_file_listing* listing, [NativeTypeName("duckdb_v2_file_listing_view_handle *")] _duckdb_v2_file_listing_view** view, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_listing_view_get_entry_count([NativeTypeName("duckdb_v2_file_listing_view_handle")] _duckdb_v2_file_listing_view* listing, [NativeTypeName("idx_t *")] ulong* count, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_listing_view_get_entry_path([NativeTypeName("duckdb_v2_file_listing_view_handle")] _duckdb_v2_file_listing_view* listing, [NativeTypeName("idx_t")] ulong index, [NativeTypeName("const char **")] sbyte** path, [NativeTypeName("idx_t *")] ulong* path_length, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_listing_view_get_entry_type([NativeTypeName("duckdb_v2_file_listing_view_handle")] _duckdb_v2_file_listing_view* listing, [NativeTypeName("idx_t")] ulong index, DUCKDB_V2_FILE_TYPE* type, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_listing_view_get_entry_metadata([NativeTypeName("duckdb_v2_file_listing_view_handle")] _duckdb_v2_file_listing_view* listing, [NativeTypeName("idx_t")] ulong index, [NativeTypeName("duckdb_v2_file_metadata_view_handle *")] _duckdb_v2_file_metadata_view** metadata, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_file_listing_destroy([NativeTypeName("duckdb_v2_file_listing_handle *")] _duckdb_v2_file_listing** listing);
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern DUCKDB_V2_ERROR duckdb_v2_file_destroy([NativeTypeName("duckdb_v2_file_handle *")] _duckdb_v2_file** file);
@@ -1675,6 +1750,90 @@ internal static unsafe partial class NativeMethodsV2
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern DUCKDB_V2_ERROR duckdb_v2_value_to_string([NativeTypeName("duckdb_v2_value_handle")] _duckdb_v2_value* value, [NativeTypeName("char *")] sbyte* out_string, [NativeTypeName("idx_t")] ulong out_capacity, [NativeTypeName("idx_t *")] ulong* out_length, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_create_with_connection([NativeTypeName("duckdb_v2_connection_handle")] _duckdb_v2_connection* connection, [NativeTypeName("duckdb_v2_vfs_handle *")] _duckdb_v2_vfs** file_system, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_create_with_extension([NativeTypeName("duckdb_v2_extension_handle")] _duckdb_extension_info* extension, [NativeTypeName("duckdb_v2_vfs_handle *")] _duckdb_v2_vfs** file_system, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_name([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("const char *")] sbyte* name, [NativeTypeName("idx_t")] ulong name_length, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_add_prefix([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("const char *")] sbyte* prefix, [NativeTypeName("idx_t")] ulong prefix_length, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_user_data([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, duckdb_v2_opaque* data, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_claim_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_claim_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_claim_info*, sbyte*, ulong, bool*, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_file_open_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_file_open_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_file_open_info*, sbyte*, ulong, DUCKDB_V2_FILE_FLAG*, ulong, _duckdb_v2_file_metadata_view*, _duckdb_v2_file_metadata**, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_file_close_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_file_close_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_file_close_info*, void*, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_file_abort_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_file_abort_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_file_abort_info*, void*, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_file_read_at_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_file_read_at_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_file_read_at_info*, void*, void*, ulong, ulong, ulong*, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_file_write_at_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_file_write_at_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_file_write_at_info*, void*, void*, ulong, ulong, ulong*, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_file_stat_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_file_stat_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_file_stat_info*, void*, _duckdb_v2_file_metadata**, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_file_sync_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_file_sync_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_file_sync_info*, void*, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_file_truncate_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_file_truncate_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_file_truncate_info*, void*, ulong, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_stat_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_stat_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_stat_info*, sbyte*, ulong, _duckdb_v2_file_metadata**, bool*, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_list_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_list_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_list_info*, sbyte*, ulong, _duckdb_v2_file_listing**, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_glob_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_glob_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_glob_info*, sbyte*, ulong, _duckdb_v2_file_listing**, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_remove_file_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_remove_file_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_remove_file_info*, sbyte*, ulong, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_create_directory_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_create_directory_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_create_directory_info*, sbyte*, ulong, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_remove_directory_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_remove_directory_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_remove_directory_info*, sbyte*, ulong, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_set_move_callback([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_vfs_move_callback_fn")] delegate* unmanaged[Cdecl]<_duckdb_v2_vfs_info*, _duckdb_v2_vfs_move_info*, sbyte*, ulong, sbyte*, ulong, _duckdb_v2_error_info**, void> callback, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_file_open_set_data([NativeTypeName("duckdb_v2_vfs_file_open_info_handle")] _duckdb_v2_vfs_file_open_info* info, duckdb_v2_opaque* data, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_file_open_set_property([NativeTypeName("duckdb_v2_vfs_file_open_info_handle")] _duckdb_v2_vfs_file_open_info* info, DUCKDB_V2_FILE_PROPERTY property, [NativeTypeName("bool")] byte value, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_info_get_user_data([NativeTypeName("duckdb_v2_vfs_info_handle")] _duckdb_v2_vfs_info* info, void** data, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_info_get_file_system([NativeTypeName("duckdb_v2_vfs_info_handle")] _duckdb_v2_vfs_info* info, [NativeTypeName("duckdb_v2_file_system_handle *")] _duckdb_v2_file_system** file_system, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_info_try_get_context([NativeTypeName("duckdb_v2_vfs_info_handle")] _duckdb_v2_vfs_info* info, [NativeTypeName("duckdb_v2_context_handle *")] _duckdb_v2_context** context, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_register([NativeTypeName("duckdb_v2_vfs_handle")] _duckdb_v2_vfs* file_system, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
+
+    [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern DUCKDB_V2_ERROR duckdb_v2_vfs_destroy([NativeTypeName("duckdb_v2_vfs_handle *")] _duckdb_v2_vfs** file_system);
 
     [DllImport("duckdb", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern DUCKDB_V2_ERROR duckdb_v2_cast_function_create([NativeTypeName("duckdb_v2_factory_handle")] _duckdb_v2_factory* factory, [NativeTypeName("duckdb_v2_cast_function_handle *")] _duckdb_v2_cast_function** function, [NativeTypeName("duckdb_v2_error_info_handle *")] _duckdb_v2_error_info** err);
