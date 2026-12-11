@@ -26,7 +26,7 @@ public unsafe class V2GroundworkTests
         DuckDBErrorCode[] withoutOwnType =
         [
             DuckDBErrorCode.None, DuckDBErrorCode.Api, DuckDBErrorCode.ResourceInUse,
-            DuckDBErrorCode.IoFileNotFound, DuckDBErrorCode.IoReadFailure, DuckDBErrorCode.IoEof,
+            DuckDBErrorCode.IoFileNotFound, DuckDBErrorCode.IoReadFailure, DuckDBErrorCode.IoEof, DuckDBErrorCode.IoFileExists,
             DuckDBErrorCode.InputParameterInvalid, DuckDBErrorCode.InputMetadataDeferred,
             DuckDBErrorCode.ConfigurationInvalid,
         ];
