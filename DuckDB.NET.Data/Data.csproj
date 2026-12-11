@@ -13,12 +13,12 @@ New features:
 - Int128 and UInt128 for HUGEINT and UHUGEINT, in reads, the appenders, functions and parameters (#370)
 - DuckDBCommand.Prepare() prepares the statement and keeps it on the connection
 - DuckDBArrowAppender appends Apache Arrow record batches and streams to a table
+- Replacement scans: RegisterReplacementScan turns a table that is not in the catalog into a table function call (#403)
 - TIME_NS columns (#386, #387)
 - LIST, MAP and STRUCT columns are read without boxing, and the common element types work under Native AOT
 - GetBytes and GetChars (#377), GetSchema("DataTypes") (#364)
 - A table function over an array or a collection tells DuckDB its row count
 - A timestamp table function parameter can be read as DateTimeOffset (#397)
-- Replacement scans: RegisterReplacementScan turns a table that is not in the catalog into a table function call (#403)
 
 Breaking changes:
 - HUGEINT and UHUGEINT are read as Int128 and UInt128 instead of BigInteger. sum() of an integer column is a HUGEINT, so cast its result to Int128
