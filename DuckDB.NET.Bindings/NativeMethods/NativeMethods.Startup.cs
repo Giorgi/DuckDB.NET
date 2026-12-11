@@ -13,6 +13,18 @@ public partial class NativeMethods
         [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial DuckDBState DuckDBOpen(string? path, out DuckDBDatabase database, DuckDBConfig config, [MarshalUsing(typeof(DuckDBCallerOwnedStringMarshaller))] out string error);
 
+        [LibraryImport(DuckDbLibrary, EntryPoint = "duckdb_create_instance_cache")]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        public static partial DuckDBInstanceCache DuckDBCreateInstanceCache();
+
+        [LibraryImport(DuckDbLibrary, EntryPoint = "duckdb_get_or_create_from_cache", StringMarshalling = StringMarshalling.Utf8)]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        public static partial DuckDBState DuckDBGetOrCreateFromCache(DuckDBInstanceCache instanceCache, string? path, out DuckDBDatabase database, DuckDBConfig config, [MarshalUsing(typeof(DuckDBCallerOwnedStringMarshaller))] out string error);
+
+        [LibraryImport(DuckDbLibrary, EntryPoint = "duckdb_destroy_instance_cache")]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        public static partial void DuckDBDestroyInstanceCache(ref IntPtr instanceCache);
+
         [LibraryImport(DuckDbLibrary, EntryPoint = "duckdb_close")]
         [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         public static partial void DuckDBClose(ref IntPtr database);

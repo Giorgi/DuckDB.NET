@@ -245,8 +245,7 @@ statement that reads a table.
   count, each parameter's logical type and type id (read before any value is bound), and a cache of name-to-index
   lookups (a name the statement does not declare is cached as 0).
 
-Commands with the same text on one connection share one entry. Another connection, or `Duplicate()`, has its own
-store.
+Commands with the same text on one connection share one entry. Another connection has its own store.
 
 ### Lifecycle
 
@@ -300,7 +299,7 @@ refresh a statement after a change DuckDB does not track for it (a column type, 
 prepares, and the old entry is retired. Code that creates a new command and calls `Prepare()` on every call prepares
 every time, the same work as before; commands kept across executions get the gain.
 
-Rejected: a counter of DDL and `SET` statements on the connection or the `FileReference`, to re-prepare when it moves.
+Rejected: a counter of DDL and `SET` statements on the connection or the database, to re-prepare when it moves.
 It only sees statements sent through DuckDB.NET on that database, and costs a check on every execution.
 
 ### 4. A failed `Prepare()` keeps the command prepared

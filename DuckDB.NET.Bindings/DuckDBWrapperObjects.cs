@@ -9,6 +9,15 @@ public class DuckDBDatabase() : SafeHandleZeroOrMinusOneIsInvalid(true)
     }
 }
 
+public class DuckDBInstanceCache() : SafeHandleZeroOrMinusOneIsInvalid(true)
+{
+    protected override bool ReleaseHandle()
+    {
+        NativeMethods.Startup.DuckDBDestroyInstanceCache(ref handle);
+        return true;
+    }
+}
+
 public class DuckDBNativeConnection() : SafeHandleZeroOrMinusOneIsInvalid(true)
 {
     protected override bool ReleaseHandle()

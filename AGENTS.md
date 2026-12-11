@@ -84,17 +84,20 @@ dotnet run -c Release -f net10.0 --project DuckDB.NET.Benchmarks -- --filter "*N
 
 ### Connections (`DuckDB.NET.Data/Connection`)
 
-- **Pooling:** `DuckDBConnection` gets its native connection from the static `ConnectionManager`. It caches one
-  `FileReference` (native database plus a reference count) per file. Returning the last connection disposes the
-  database and removes the cache entry.
+- **Sharing databases:** `DuckDBConnection` gets its native connection from the static `ConnectionManager`, which opens
+  every database through one DuckDB instance cache (`duckdb_get_or_create_from_cache`). DuckDB shares one database per
+  file, matched by the path as DuckDB resolves it, and one per named in-memory database. It waits for a database that is
+  closing before it opens the file again, and refuses one that is open with other options. Each open gets a database
+  handle of its own, closed with its connection, so nothing is counted here. `Duplicate()` is obsolete and throws
+  `NotSupportedException`.
+- **Needs DuckDB 2.0.1:** before it, the cache failed under concurrent opens of the same path (duckdb/duckdb#22277) and
+  did not share a database that only a statement or result still held.
 - **Data sources:**
   - `:memory:` gives every connection its own private database;
-  - `:memory:?cache=shared` shares one;
+  - `:memory:<name>` is shared by every connection with that name, and `:memory:?cache=shared` is one such name;
   - `md:<db>?motherduck_token=...` connects to MotherDuck.
 - **Configuration:** `DuckDBConnectionStringBuilder` normalizes `Data Source`/`DataSource` and exposes DuckDB
   configuration options as typed properties.
-- **Why not DuckDB's own instance cache:** `duckdb_get_or_create_from_cache` fails under concurrent opens of the same
-  path (duckdb/duckdb#22277), so `ConnectionManager` does the pooling itself.
 
 ### Commands and results
 
@@ -126,9 +129,9 @@ dotnet run -c Release -f net10.0 --project DuckDB.NET.Benchmarks -- --filter "*N
   - Reset the row counters *before* fetching, so a failed fetch cannot leave accessors reading the freed chunk.
   - `NextResult()` closes the previous result: its chunk first, then the result.
   - `Close()` releases the reader's own objects and statements *before* `CommandBehavior.CloseConnection` closes the
-    connection. Otherwise a still-alive prepared statement keeps the native database alive after `ConnectionManager`
-    disposes it, and the next open creates a second instance on the same file. That corrupts data on Linux and
-    macOS, and fails with "file in use" on Windows.
+    connection. Otherwise a still-alive prepared statement can keep the native database, and its file, open after the
+    last connection closes. The instance cache gives that same database to the next open. Before 2.1 the next open
+    created a second instance on the file, which corrupted data on Linux and macOS.
 - **Arrow:** `ExecuteArrowStream` and `ExecuteArrowBatchesAsync` stream results as Apache Arrow record batches
   (`Arrow/DuckDBArrowArrayStream.cs`), using DuckDB's Arrow C Data Interface.
 

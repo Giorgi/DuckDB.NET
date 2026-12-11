@@ -123,15 +123,27 @@ public class DuckDBConnectionStringBuilder : DbConnectionStringBuilder
             throw new InvalidOperationException($"Connection string '{connectionString}' is not valid, missing data source information.");
         }
 
-        var inMemory = dataSource.Equals(InMemoryDataSource, StringComparison.OrdinalIgnoreCase);
+        return new DuckDBConnectionString(dataSource, GetDatabasePath(dataSource), configurations);
+    }
 
-        var isShared = dataSource.Equals(InMemorySharedDataSource, StringComparison.OrdinalIgnoreCase);
-        if (isShared)
+    // As DuckDB reads a path: ':memory:' is a new private in-memory database, and ':memory:' followed by a name is one
+    // that every connection with that name shares. ':memory:?cache=shared' is one such name. DuckDB recognizes the
+    // prefix in lower case only; here any letter case does, and so for the whole shared form.
+    private static string? GetDatabasePath(string dataSource)
+    {
+        if (dataSource.Equals(InMemoryDataSource, StringComparison.OrdinalIgnoreCase))
         {
-            inMemory = true;
+            return null;
         }
 
-        return new DuckDBConnectionString(dataSource, inMemory, isShared, configurations);
+        if (dataSource.Equals(InMemorySharedDataSource, StringComparison.OrdinalIgnoreCase))
+        {
+            return InMemorySharedDataSource;
+        }
+
+        return dataSource.StartsWith(InMemoryDataSource, StringComparison.OrdinalIgnoreCase)
+            ? InMemoryDataSource + dataSource[InMemoryDataSource.Length..]
+            : dataSource;
     }
 
     [AllowNull]

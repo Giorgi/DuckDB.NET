@@ -52,11 +52,9 @@ partial class DuckDBConnection
     {
         EnsureConnectionOpen();
 
-        // An open connection holds a reference to the database, which is closed only when the last one is returned.
-        var database = connectionReference!.FileReferenceCounter.Database!;
-
-        // DuckDB keeps the callback until the database is closed, and calls the delete callback then.
-        NativeMethods.ReplacementScan.DuckDBAddReplacementScan(database, &ReplacementScan, callback.ToHandle(), &DestroyCallback);
+        // DuckDB keeps the callback in the database that this handle shares with the other connections, until the
+        // database is closed, and calls the delete callback then.
+        NativeMethods.ReplacementScan.DuckDBAddReplacementScan(connectionReference!.Database, &ReplacementScan, callback.ToHandle(), &DestroyCallback);
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

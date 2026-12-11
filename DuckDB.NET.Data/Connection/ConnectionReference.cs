@@ -1,12 +1,12 @@
 ﻿namespace DuckDB.NET.Data.Connection;
 
 /// <summary>
-/// Just makes it easier to pass/receive this data from the ConnectionManager
+/// The native objects of an open <see cref="DuckDBConnection"/>: its own handle to the database, and its connection.
 /// </summary>
-internal class ConnectionReference(FileReference fileReferenceCounter, DuckDBNativeConnection nativeConnection)
+internal class ConnectionReference(string dataSource, DuckDBDatabase database, DuckDBNativeConnection nativeConnection)
 {
-    public FileReference FileReferenceCounter { get; } = fileReferenceCounter;
+    public DuckDBDatabase Database { get; } = database;
     public DuckDBNativeConnection NativeConnection { get; } = nativeConnection;
 
-    public override string? ToString() => FileReferenceCounter?.ToString();
+    public override string ToString() => dataSource;
 }

@@ -1,150 +1,64 @@
-﻿using System.Collections.Concurrent;
-using System.Threading;
-
-namespace DuckDB.NET.Data.Connection;
+﻿namespace DuckDB.NET.Data.Connection;
 
 /// <summary>
-/// Creates, caches, and disconnects ConnectionReferences.
+/// Opens and closes the native connections of <see cref="DuckDBConnection"/>s.
 /// </summary>
+/// <remarks>
+/// DuckDB's instance cache shares the databases: one per file, as DuckDB resolves its path, and one per named in-memory
+/// database. It waits for a database that is closing before it opens the file again, and refuses a database that is
+/// open with other options. Every open gets a database handle of its own, which is closed with its connection; DuckDB
+/// closes the database once no handle, connection, statement or result uses it.
+/// </remarks>
 internal class ConnectionManager
 {
     public static readonly ConnectionManager Default = new();
 
-    private static readonly ConcurrentDictionary<string, FileReference> ConnectionCache = new(StringComparer.OrdinalIgnoreCase);
+    // One for the process, never destroyed: two caches would open one file twice.
+    private static readonly DuckDBInstanceCache InstanceCache = NativeMethods.Startup.DuckDBCreateInstanceCache();
 
     internal ConnectionReference GetConnectionReference(DuckDBConnectionString connectionString)
     {
-        var filename = connectionString.DataSource;
+        var database = OpenDatabase(connectionString);
 
-        var fileRef = connectionString.InMemory && !connectionString.Shared ? new FileReference("") : null;
-
-        //need to loop until we have a locked fileRef
-        //that is also in the cache
-        while (fileRef == null)
+        if (!NativeMethods.Startup.DuckDBConnect(database, out var nativeConnection).IsSuccess())
         {
-            fileRef = ConnectionCache.GetOrAdd(filename, fn =>
-            {
-                fileRef = new FileReference(filename);
-                return fileRef;
-            });
-
-            Monitor.Enter(fileRef);
-
-            //Need to make sure what we have locked is still in the cache
-            var existingFileRef = ConnectionCache.GetOrAdd(filename, fileRef);
-
-            if (existingFileRef == fileRef)
-            {
-                //file in the cache matches what is locked, we are good!
-                break;
-            }
-
-            //exit lock and try the whole thing again
-            Monitor.Exit(fileRef);
-            fileRef = null;
+            database.Dispose();
+            throw new DuckDBException("DuckDBConnect failed");
         }
 
-        //now connect what needs to be connected
-        try
-        {
-            if (fileRef.Database == null)
-            {
-                var path = connectionString.InMemory ? null : filename;
-
-                NativeMethods.Configuration.DuckDBCreateConfig(out var config);
-                using (config)
-                {
-                    foreach (var (option, value) in connectionString.Configuration)
-                    {
-                        var state = NativeMethods.Configuration.DuckDBSetConfig(config, option, value);
-
-                        if (!state.IsSuccess())
-                        {
-                            throw new DuckDBException($"Error setting '{option}' to '{value}'");
-                        }
-                    }
-
-                    var resultOpen = NativeMethods.Startup.DuckDBOpen(path, out var db, config, out var error);
-
-                    if (!resultOpen.IsSuccess())
-                    {
-                        throw new DuckDBException($"DuckDBOpen failed: {error}");
-                    }
-                    fileRef.Database = db;
-                }
-            }
-
-            var resultConnect = NativeMethods.Startup.DuckDBConnect(fileRef.Database, out var nativeConnection);
-
-            if (resultConnect.IsSuccess())
-            {
-                fileRef.Increment();
-            }
-            else
-            {
-                throw new DuckDBException("DuckDBConnect failed");
-            }
-
-            return new ConnectionReference(fileRef, nativeConnection);
-        }
-        finally
-        {
-            if (Monitor.IsEntered(fileRef))
-            {
-                Monitor.Exit(fileRef);
-            }
-        }
+        return new ConnectionReference(connectionString.DataSource, database, nativeConnection);
     }
 
     internal void ReturnConnectionReference(ConnectionReference connectionReference)
     {
-        var fileRef = connectionReference.FileReferenceCounter;
-
-        lock (fileRef)
-        {
-            var nativeConnection = connectionReference.NativeConnection;
-
-            nativeConnection.Dispose();
-
-            var current = fileRef.Decrement();
-
-            if (current < 0)
-            {
-                throw new InvalidOperationException($"{fileRef.FileName} has been returned too many times");
-            }
-
-            if (current == 0)
-            {
-                fileRef.Database?.Dispose();
-                fileRef.Database = null;
-
-                if (!string.IsNullOrEmpty(fileRef.FileName) && !ConnectionCache.TryRemove(fileRef.FileName, out _))
-                {
-                    throw new InvalidOperationException($"Internal Error: tried to remove {fileRef.FileName} from cache but it wasn't there!");
-                }
-            }
-        }
+        connectionReference.NativeConnection.Dispose();
+        connectionReference.Database.Dispose();
     }
 
-    internal ConnectionReference DuplicateConnectionReference(ConnectionReference connectionReference)
+    private static DuckDBDatabase OpenDatabase(DuckDBConnectionString connectionString)
     {
-        var fileRef = connectionReference.FileReferenceCounter;
+        NativeMethods.Configuration.DuckDBCreateConfig(out var config);
 
-        if (fileRef.Database is null)
-            throw new InvalidOperationException(); //shouldn't happen if we already have a connection reference
-
-        lock (fileRef)
+        using (config)
         {
-            var resultConnect = NativeMethods.Startup.DuckDBConnect(fileRef.Database, out var duplicatedNativeConnection);
-            if (resultConnect.IsSuccess())
+            foreach (var (option, value) in connectionString.Configuration)
             {
-                fileRef.Increment();
+                var state = NativeMethods.Configuration.DuckDBSetConfig(config, option, value);
+
+                if (!state.IsSuccess())
+                {
+                    throw new DuckDBException($"Error setting '{option}' to '{value}'");
+                }
             }
-            else
+
+            var resultOpen = NativeMethods.Startup.DuckDBGetOrCreateFromCache(InstanceCache, connectionString.DatabasePath, out var database, config, out var error);
+
+            if (!resultOpen.IsSuccess())
             {
-                throw new DuckDBException("DuckDBConnect failed");
+                throw new DuckDBException($"DuckDBOpen failed: {error}");
             }
-            return new ConnectionReference(fileRef, duplicatedNativeConnection);
+
+            return database;
         }
     }
 }
