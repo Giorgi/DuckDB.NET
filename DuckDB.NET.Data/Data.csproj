@@ -18,6 +18,7 @@ New features:
 - GetBytes and GetChars (#377), GetSchema("DataTypes") (#364)
 - A table function over an array or a collection tells DuckDB its row count
 - A timestamp table function parameter can be read as DateTimeOffset (#397)
+- Replacement scans: RegisterReplacementScan turns a table that is not in the catalog into a table function call (#403)
 
 Breaking changes:
 - HUGEINT and UHUGEINT are read as Int128 and UInt128 instead of BigInteger. sum() of an integer column is a HUGEINT, so cast its result to Int128
