@@ -9,10 +9,11 @@ Upgrading from 1.x: https://duckdb.net/docs/upgrade-to-2.0.html
 All changes: https://duckdb.net/docs/release-notes/2.0.html
 
 New features:
+- Targets .NET 11 and .NET 10
 - DuckDBHugeInt and DuckDBUHugeInt can be created from an Int128 and a UInt128
 - DuckDBType has the DuckDB 1.5 types STRING_LITERAL, INTEGER_LITERAL, TIME_NS, GEOMETRY and VARIANT
 - A DuckDBCreateVarchar overload for UTF-8 bytes, which keeps NUL characters
-- Bindings for duckdb_prepared_statement_type, duckdb_clear_bindings, duckdb_create_varchar_length, duckdb_schema_from_arrow, duckdb_data_chunk_from_arrow and duckdb_destroy_arrow_converted_schema
+- Bindings for duckdb_prepared_statement_type, duckdb_clear_bindings, duckdb_create_varchar_length, duckdb_schema_from_arrow, duckdb_data_chunk_from_arrow, duckdb_destroy_arrow_converted_schema, and the replacement scan functions duckdb_add_replacement_scan, duckdb_replacement_scan_set_function_name, duckdb_replacement_scan_add_parameter and duckdb_replacement_scan_set_error
 
 Breaking changes:
 - DuckDB.NET.Bindings 2.0 needs DuckDB.NET.Data 2.0. DuckDB.NET.Data 1.x with Bindings 2.0 throws TypeLoadException at the first string append, so upgrade both packages together

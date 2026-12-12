@@ -9,9 +9,11 @@ Upgrading from 1.x: https://duckdb.net/docs/upgrade-to-2.0.html
 All changes: https://duckdb.net/docs/release-notes/2.0.html
 
 New features:
+- Targets .NET 11 and .NET 10
 - Int128 and UInt128 for HUGEINT and UHUGEINT, in reads, the appenders, functions and parameters (#370)
 - DuckDBCommand.Prepare() prepares the statement and keeps it on the connection
 - DuckDBArrowAppender appends Apache Arrow record batches and streams to a table
+- Replacement scans: RegisterReplacementScan turns a table that is not in the catalog into a table function call (#403)
 - TIME_NS columns (#386, #387)
 - LIST, MAP and STRUCT columns are read without boxing, and the common element types work under Native AOT
 - GetBytes and GetChars (#377), GetSchema("DataTypes") (#364)

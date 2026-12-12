@@ -374,6 +374,16 @@ V2 has no appender. `DuckDBAppender` keeps its API and writes its rows into `Exe
        the rest.
      - `ArrowAppenderBenchmark.NativeCalls`, which made V1's calls directly, is gone; the other two benchmarks measure
        the V2 appender. Not measured yet against V1.
+7a. Replacement scans (done), merged from develop, where they use V1's `duckdb_add_replacement_scan`.
+     `DuckDBConnection.ReplacementScan.cs` keeps develop's public API and tests. The scan is created through the
+     instance's factory and registered with `instance_register_replacement_scan`, so, as with V1, it belongs to the
+     database, every connection to it uses it, and it is released with the instance; V2 also has
+     `connection_register_replacement_scan`, not used yet. The callback gets the last part of the qname that
+     `replacement_scan_get_name` gives (the table name without catalog and schema), claims it with
+     `set_function_name` and adds the arguments with `add_argument`, made by the parameter converter with no type.
+     V2 reports the error text as given, so `Error in replacement scan: ` is prepended to keep V1's message, and the
+     callback's exception becomes the `InnerException` through `UdfErrors`. V1's `NativeMethods.ReplacementScan` is
+     not merged.
 8. Cleanup: the connection string builder enumerates the options through V2, Data stops using V1, the fate of the V1
    declarations in Bindings is decided, and CI runs the whole test suite again.
 
