@@ -46,6 +46,8 @@ Fixes:
       <_NativeLib Include="win-arm64" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-windows-arm64.tar.gz" />
       <_NativeLib Include="linux-x64" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-linux-amd64.tar.gz" />
       <_NativeLib Include="linux-arm64" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-linux-arm64.tar.gz" />
+      <_NativeLib Include="linux-musl-x64" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-linux-amd64-musl.tar.gz" />
+      <_NativeLib Include="linux-musl-arm64" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-linux-arm64-musl.tar.gz" />
       <_NativeLib Include="osx" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-osx-universal.tar.gz" />
     </ItemGroup>
     <ItemGroup Condition="'$(NightlyBuild)' == 'true'">
