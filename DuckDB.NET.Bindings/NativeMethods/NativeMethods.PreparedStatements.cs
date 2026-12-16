@@ -44,7 +44,7 @@ public partial class NativeMethods
         // Maybe [SuppressGCTransition]: linear search + std::string construction (small allocation)
         [LibraryImport(DuckDbLibrary, EntryPoint = "duckdb_bind_parameter_index", StringMarshalling = StringMarshalling.Utf8)]
         [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-        public static partial DuckDBState DuckDBBindParameterIndex(DuckDBPreparedStatement preparedStatement, out int index, string name);
+        public static partial DuckDBState DuckDBBindParameterIndex(DuckDBPreparedStatement preparedStatement, out long index, string name);
 
         // Maybe [SuppressGCTransition]: the following DuckDBBind* functions each create a stack Value then call
         // duckdb_bind_value which does a map insertion (small node allocation).
