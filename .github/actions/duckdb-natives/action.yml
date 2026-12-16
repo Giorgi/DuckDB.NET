@@ -48,7 +48,7 @@ runs:
         mkdir -p DuckDB.NET.Bindings/obj/runtimes
         cd DuckDB.NET.Bindings/obj/runtimes
         # The same runtime identifiers and platforms as the _NativeLib items in Bindings.csproj.
-        for pair in win-x64:windows-amd64 win-arm64:windows-arm64 linux-x64:linux-amd64 linux-arm64:linux-arm64 osx:osx-universal; do
+        for pair in win-x64:windows-amd64 win-arm64:windows-arm64 linux-x64:linux-amd64 linux-arm64:linux-arm64 linux-musl-x64:linux-amd64-musl linux-musl-arm64:linux-arm64-musl osx:osx-universal; do
           rid=${pair%%:*}
           file=duckdb-shared-libs-${pair#*:}.tar.gz
           for attempt in 1 2 3 4 5; do
