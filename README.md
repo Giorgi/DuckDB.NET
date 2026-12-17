@@ -80,11 +80,6 @@ using var duckDBConnection = new DuckDBConnection("DataSource=md:{your_database}
 
 If you want to build DuckDB extensions with C#, see [Giorgi/DuckDB.ExtensionKit](https://github.com/Giorgi/DuckDB.ExtensionKit).
 
-## Known Issues
-
-When debugging your project that uses DuckDB.NET library, you may get the following error: **System.AccessViolationException: Attempted to read or write protected memory. This is often an indication that other memory is corrupt**. The error happens due to debugger interaction with the native memory. For a workaround check out [Debugger Options mess up debugging session during Marshalling
-](https://youtrack.jetbrains.com/issue/RIDER-114126/Debugger-Options-mess-up-debugging-session-during-Marshalling)
-
 ## Documentation
 
 Documentation is available at [https://duckdb.net](https://duckdb.net)

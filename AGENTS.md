@@ -254,10 +254,4 @@ Rules for every new or changed test (both have caused tests that passed locally 
 A worker-thread error sets the interrupt flag, and a streaming fetch can report that flag instead of the real error.
 DuckDB fixes this in 2.0. Re-run the job; don't work around it.
 
-## Known debugging issue
-
-While debugging code that uses DuckDB.NET, `System.AccessViolationException` can appear because the debugger
-interacts with native memory during marshalling. For the workaround, see
-https://youtrack.jetbrains.com/issue/RIDER-114126.
-
 Building DuckDB extensions in C# is a separate project: https://github.com/Giorgi/DuckDB.ExtensionKit
