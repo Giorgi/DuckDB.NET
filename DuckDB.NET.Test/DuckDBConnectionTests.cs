@@ -102,6 +102,37 @@ public class DuckDBConnectionTests
         duckDBConnection.State.Should().Be(ConnectionState.Closed);
     }
 
+    // https://github.com/Giorgi/DuckDB.NET/issues/410
+    [Fact]
+    [Trait("Category", "Baseline")]
+    public void OpenAfterConnectionStringChangeOpensTheNewDatabase()
+    {
+        using var first = DisposableFile.GenerateInTemp("db");
+        using var second = DisposableFile.GenerateInTemp("db");
+        const string countTables = "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'written_after_switch'";
+
+        using var duckDBConnection = new DuckDBConnection(first.ConnectionString);
+        duckDBConnection.Open();
+        duckDBConnection.Close();
+
+        duckDBConnection.ConnectionString = second.ConnectionString;
+        duckDBConnection.Open();
+        duckDBConnection.Execute("CREATE TABLE written_after_switch(i INT)");
+        duckDBConnection.Close();
+
+        using (var secondConnection = new DuckDBConnection(second.ConnectionString))
+        {
+            secondConnection.ExecuteScalar<long>(countTables).Should().Be(1);
+        }
+
+        using (var firstConnection = new DuckDBConnection(first.ConnectionString))
+        {
+            firstConnection.ExecuteScalar<long>(countTables).Should().Be(0);
+        }
+
+        duckDBConnection.DataSource.Should().Be(second.FileName);
+    }
+
     /// <summary>
     /// Spin up set of tasks to randomly create connections, insert data, and close connections.
     /// </summary>

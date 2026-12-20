@@ -38,7 +38,15 @@ public partial class DuckDBConnection : DbConnection
 
     [AllowNull]
     [DefaultValue("")]
-    public override string ConnectionString { get; set; }
+    public override string ConnectionString
+    {
+        get;
+        set
+        {
+            field = value ?? string.Empty;
+            parsedConnection = null;
+        }
+    }
 
     public override string Database
     {
