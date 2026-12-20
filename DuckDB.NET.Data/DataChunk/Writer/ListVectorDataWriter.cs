@@ -2,9 +2,9 @@
 
 namespace DuckDB.NET.Data.DataChunk.Writer;
 
-// No InitializeWriter override, unlike ArrayVectorDataWriter: when a list around this one grows, DuckDB
-// moves this list's entries but not its items (Vector::FindResizeInfos stops at list buffers), and
-// ResizeVector refreshes ItemWriter itself when this list's own items move.
+// When a list around this one grows, DuckDB moves this list's entries but not its items
+// (Vector::FindResizeInfos stops at list buffers), and ResizeVector refreshes ItemWriter itself when this
+// list's own items move. InitializeWriter also catches up with items DuckDB added on its own (AppendDefault).
 internal sealed class ListVectorDataWriter : CollectionVectorDataWriter
 {
     private ulong offset = 0;
@@ -32,6 +32,19 @@ internal sealed class ListVectorDataWriter : CollectionVectorDataWriter
         NativeMethods.Vectors.DuckDBListVectorSetSize(Vector, offset);
 
         return result;
+    }
+
+    // A default written by DuckDB adds its items after the ones written here, and may have moved them to a
+    // bigger buffer. The next list starts after them, and the item writer, nested lists included, has to point
+    // at the buffer they are in now.
+    internal override void InitializeWriter()
+    {
+        base.InitializeWriter();
+
+        offset = (ulong)NativeMethods.Vectors.DuckDBListVectorGetSize(Vector);
+        vectorReservedSize = Math.Max(vectorReservedSize, offset);
+
+        ItemWriter.InitializeWriter();
     }
 
     private void ResizeVector(ulong rowIndex, ulong count)

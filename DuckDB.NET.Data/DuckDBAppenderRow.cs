@@ -177,7 +177,7 @@ public class DuckDBAppenderRow : IDuckDBAppenderRow
 
     public IDuckDBAppenderRow AppendDefault()
     {
-        GetCurrentWriter();
+        var writer = GetCurrentWriter();
 
         var state = NativeMethods.Appender.DuckDBAppendDefaultToChunk(nativeAppender, dataChunk, (ulong)ValueCount, ChunkRowIndex);
 
@@ -185,6 +185,11 @@ public class DuckDBAppenderRow : IDuckDBAppenderRow
         {
             NativeMethods.Appender.DuckDBAppenderErrorData(nativeAppender).ThrowOnError();
         }
+
+        // https://github.com/Giorgi/DuckDB.NET/issues/412
+        // DuckDB writes the default into the vector itself. A list default adds its items to the list's child
+        // vector, which can move it, so the writer reads the vector again before the next value.
+        writer.InitializeWriter();
 
         ValueCount++;
         return this;
