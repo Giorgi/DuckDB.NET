@@ -1626,6 +1626,59 @@ public class DuckDBManagedAppenderTests(DuckDBDatabaseFixture db) : DuckDBTestBa
     }
 
     [Fact]
+    public void FlushFailureDoesNotAppendTheRefusedChunkOnDispose()
+    {
+        Command.CommandText = "CREATE TABLE managedAppenderFailedFlush(i INTEGER PRIMARY KEY)";
+        Command.ExecuteNonQuery();
+
+        using (var appender = Connection.CreateAppender("managedAppenderFailedFlush"))
+        {
+            // DuckDB checks the key when the appender flushes, every 204,800 rows, and a failed flush
+            // drops every row appended since the previous flush. The second row repeats the first key.
+            appender.Invoking(value =>
+                {
+                    for (var i = 0; i <= 300_000; i++)
+                    {
+                        value.AppendRow(i == 1 ? 0 : i, static (row, key) => row.AppendValue((int?)key));
+                    }
+                })
+                .Should().Throw<DuckDBException>()
+                .Which.ErrorType.Should().Be(DuckDBErrorType.Constraint);
+        }
+
+        Command.CommandText = "SELECT count(*) FROM managedAppenderFailedFlush";
+        Command.ExecuteScalar().Should().Be(0);
+    }
+
+    [Fact]
+    public void ClearAfterFlushFailureKeepsAppenderUsable()
+    {
+        Command.CommandText = "CREATE TABLE managedAppenderClearFailedFlush(i INTEGER PRIMARY KEY)";
+        Command.ExecuteNonQuery();
+
+        using (var appender = Connection.CreateAppender("managedAppenderClearFailedFlush"))
+        {
+            appender.Invoking(value =>
+                {
+                    for (var i = 0; i <= 300_000; i++)
+                    {
+                        value.AppendRow(i == 1 ? 0 : i, static (row, key) => row.AppendValue((int?)key));
+                    }
+                })
+                .Should().Throw<DuckDBException>();
+
+            appender.Clear();
+            appender.AppendRow(row => row.AppendValue((int?)-1));
+        }
+
+        Command.CommandText = "SELECT i FROM managedAppenderClearFailedFlush";
+        using var reader = Command.ExecuteReader();
+        reader.Read().Should().BeTrue();
+        reader.GetInt32(0).Should().Be(-1);
+        reader.Read().Should().BeFalse();
+    }
+
+    [Fact]
     public void AppendRowWritesListValue()
     {
         Command.CommandText = "CREATE TABLE managedAppenderScopedListRow(a INTEGER, b INTEGER[])";
