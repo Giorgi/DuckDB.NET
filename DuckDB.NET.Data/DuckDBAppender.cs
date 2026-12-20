@@ -183,8 +183,6 @@ public class DuckDBAppender : IDisposable
             AppendDataChunk();
 
             InitVectorWriters();
-
-            rowCount = 0;
         }
 
         rowCount++;
@@ -289,12 +287,16 @@ public class DuckDBAppender : IDisposable
         NativeMethods.DataChunks.DuckDBDataChunkSetSize(dataChunk, rowCount);
         var state = NativeMethods.Appender.DuckDBAppendDataChunk(nativeAppender, dataChunk);
 
+        // https://github.com/Giorgi/DuckDB.NET/issues/413
+        // Empty the chunk even when DuckDB refuses it. A failed flush has already dropped its rows, so
+        // appending the chunk again for the next row or on Close would write those rows on their own.
+        rowCount = 0;
+        NativeMethods.DataChunks.DuckDBDataChunkReset(dataChunk);
+
         if (!state.IsSuccess())
         {
             NativeMethods.Appender.DuckDBAppenderErrorData(nativeAppender).ThrowOnError();
         }
-
-        NativeMethods.DataChunks.DuckDBDataChunkReset(dataChunk);
     }
 
     private void DiscardFailedAppendRow(DuckDBAppenderRow row)
