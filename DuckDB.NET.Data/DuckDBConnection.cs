@@ -43,6 +43,11 @@ public partial class DuckDBConnection : DbConnection
         get;
         set
         {
+            if (connectionState == ConnectionState.Open)
+            {
+                throw new InvalidOperationException("The connection string cannot be changed while the connection is open.");
+            }
+
             field = value ?? string.Empty;
             parsedConnection = null;
         }

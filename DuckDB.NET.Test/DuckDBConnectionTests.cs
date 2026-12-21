@@ -133,6 +133,20 @@ public class DuckDBConnectionTests
         duckDBConnection.DataSource.Should().Be(second.FileName);
     }
 
+    [Fact]
+    [Trait("Category", "Baseline")]
+    public void ConnectionStringCannotBeChangedWhileOpen()
+    {
+        using var duckDBConnection = new DuckDBConnection(DuckDBConnectionStringBuilder.InMemoryConnectionString);
+        duckDBConnection.Open();
+
+        duckDBConnection.Invoking(c => c.ConnectionString = "DataSource=other.db").Should().Throw<InvalidOperationException>();
+
+        duckDBConnection.ConnectionString.Should().Be(DuckDBConnectionStringBuilder.InMemoryConnectionString);
+        duckDBConnection.DataSource.Should().Be(DuckDBConnectionStringBuilder.InMemoryDataSource);
+        duckDBConnection.State.Should().Be(ConnectionState.Open);
+    }
+
     /// <summary>
     /// Spin up set of tasks to randomly create connections, insert data, and close connections.
     /// </summary>
