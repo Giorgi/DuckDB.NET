@@ -1,3 +1,6 @@
+using System.Data.Common;
+using System.Threading;
+
 namespace DuckDB.NET.Test;
 
 public class DuckDBBatchTests(DuckDBDatabaseFixture db) : DuckDBTestBase(db)
@@ -296,6 +299,119 @@ public class DuckDBBatchTests(DuckDBDatabaseFixture db) : DuckDBTestBase(db)
         }
 
         connection.State.Should().Be(ConnectionState.Closed);
+    }
+
+    [Fact]
+    public void BatchPropertiesAreSharedWithDbBatchBaseProperties()
+    {
+        using var transaction = Connection.BeginTransaction();
+        using var batch = new DuckDBBatch();
+        DbBatch dbBatch = batch;
+
+        batch.Timeout = 17;
+        batch.UseStreamingMode = true;
+        dbBatch.Connection = Connection;
+        dbBatch.Transaction = transaction;
+
+        batch.Timeout.Should().Be(17);
+        batch.UseStreamingMode.Should().BeTrue();
+        batch.Connection.Should().BeSameAs(Connection);
+        batch.Transaction.Should().BeSameAs(transaction);
+        dbBatch.BatchCommands.Should().BeSameAs(batch.BatchCommands);
+        dbBatch.Connection.Should().BeSameAs(Connection);
+        dbBatch.Transaction.Should().BeSameAs(transaction);
+        dbBatch.CreateBatchCommand().Should().BeOfType<DuckDBBatchCommand>();
+    }
+
+    [Fact]
+    public void BatchWithNoConnectionCannotPrepareOrExecute()
+    {
+        using var batch = new DuckDBBatch();
+
+        batch.Invoking(b => b.Prepare()).Should().Throw<InvalidOperationException>();
+        batch.Invoking(b => b.ExecuteReader()).Should().Throw<InvalidOperationException>();
+        batch.Invoking(b => b.ExecuteNonQuery()).Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void ExecuteNonQueryReturnsMinusOneWhenNoRowsAreAffected()
+    {
+        using var batch = Connection.CreateBatch();
+
+        batch.ExecuteNonQuery().Should().Be(-1);
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 1"));
+        batch.ExecuteNonQuery().Should().Be(-1);
+    }
+
+    [Fact]
+    public void ExecuteScalarReturnsNullWhenBatchHasNoValue()
+    {
+        using var batch = Connection.CreateBatch();
+
+        batch.ExecuteScalar().Should().BeNull();
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 1 WHERE false"));
+        batch.ExecuteScalar().Should().BeNull();
+    }
+
+    [Fact]
+    public async Task PrepareAsyncPreparesEachBatchCommand()
+    {
+        using var batch = Connection.CreateBatch();
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 12"));
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 34"));
+
+        await batch.PrepareAsync();
+
+        using var reader = batch.ExecuteReader();
+        reader.Read().Should().BeTrue();
+        reader.GetInt32(0).Should().Be(12);
+        reader.NextResult().Should().BeTrue();
+        reader.Read().Should().BeTrue();
+        reader.GetInt32(0).Should().Be(34);
+        reader.NextResult().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DbBatchAsyncReaderUsesTheOverriddenReaderPath()
+    {
+        using var batch = Connection.CreateBatch();
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 56"));
+        DbBatch dbBatch = batch;
+
+        await using var reader = await dbBatch.ExecuteReaderAsync(CommandBehavior.Default);
+
+        (await reader.ReadAsync()).Should().BeTrue();
+        reader.GetInt32(0).Should().Be(56);
+    }
+
+    [Fact]
+    public async Task AsyncBatchMethodsHonorCanceledTokens()
+    {
+        using var batch = Connection.CreateBatch();
+        var cancellationToken = new CancellationToken(canceled: true);
+
+        await batch.Invoking(b => b.ExecuteReaderAsync(cancellationToken))
+            .Should().ThrowAsync<OperationCanceledException>();
+        await batch.Invoking(b => b.ExecuteReaderAsync(CommandBehavior.Default, cancellationToken))
+            .Should().ThrowAsync<OperationCanceledException>();
+        await ((DbBatch)batch).Invoking(b => b.ExecuteReaderAsync(CommandBehavior.Default, cancellationToken))
+            .Should().ThrowAsync<OperationCanceledException>();
+        await batch.Invoking(b => b.ExecuteNonQueryAsync(cancellationToken))
+            .Should().ThrowAsync<OperationCanceledException>();
+        await batch.Invoking(b => b.ExecuteScalarAsync(cancellationToken))
+            .Should().ThrowAsync<OperationCanceledException>();
+        await batch.Invoking(b => b.PrepareAsync(cancellationToken))
+            .Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public void CancelCanBeCalledWithOrWithoutAConnection()
+    {
+        using var unconnectedBatch = new DuckDBBatch();
+        unconnectedBatch.Cancel();
+
+        using var connectedBatch = Connection.CreateBatch();
+        connectedBatch.Cancel();
     }
 
     [Fact]
