@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.IO;
 using System.Threading;
 
 namespace DuckDB.NET.Data.Connection;
@@ -10,11 +11,14 @@ internal class ConnectionManager
 {
     public static readonly ConnectionManager Default = new();
 
-    private static readonly ConcurrentDictionary<string, FileReference> ConnectionCache = new(StringComparer.OrdinalIgnoreCase);
+    // Windows and macOS ignore the case of file names by default, Linux does not.
+    private static readonly ConcurrentDictionary<string, FileReference> ConnectionCache =
+        new(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
     internal ConnectionReference GetConnectionReference(DuckDBConnectionString connectionString)
     {
         var filename = connectionString.DataSource;
+        var cacheKey = GetCacheKey(connectionString);
 
         var fileRef = connectionString.InMemory && !connectionString.Shared ? new FileReference("") : null;
 
@@ -22,16 +26,16 @@ internal class ConnectionManager
         //that is also in the cache
         while (fileRef == null)
         {
-            fileRef = ConnectionCache.GetOrAdd(filename, fn =>
+            fileRef = ConnectionCache.GetOrAdd(cacheKey, fn =>
             {
-                fileRef = new FileReference(filename);
+                fileRef = new FileReference(cacheKey);
                 return fileRef;
             });
 
             Monitor.Enter(fileRef);
 
             //Need to make sure what we have locked is still in the cache
-            var existingFileRef = ConnectionCache.GetOrAdd(filename, fileRef);
+            var existingFileRef = ConnectionCache.GetOrAdd(cacheKey, fileRef);
 
             if (existingFileRef == fileRef)
             {
@@ -94,6 +98,25 @@ internal class ConnectionManager
                 Monitor.Exit(fileRef);
             }
         }
+    }
+
+    internal static string GetCacheKey(DuckDBConnectionString connectionString)
+    {
+        if (connectionString.Shared)
+        {
+            return DuckDBConnectionStringBuilder.InMemorySharedDataSource;
+        }
+
+        var dataSource = connectionString.DataSource;
+
+        // md:, ducklake: and the like are not file paths, and DuckDB expands ~ itself. A drive-relative
+        // Windows path such as C:my.db is left as it is too.
+        if (dataSource.StartsWith('~') || (dataSource.Contains(':') && !Path.IsPathFullyQualified(dataSource)))
+        {
+            return dataSource;
+        }
+
+        return Path.GetFullPath(dataSource);
     }
 
     internal void ReturnConnectionReference(ConnectionReference connectionReference)

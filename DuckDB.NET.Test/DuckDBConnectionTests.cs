@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using DuckDB.NET.Data.Connection;
+using DuckDB.NET.Data.Extensions;
 using DuckDB.NET.Test.Helpers;
 
 namespace DuckDB.NET.Test;
@@ -386,6 +388,65 @@ public class DuckDBConnectionTests
         }
 
         unsharedConnectionTableCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void RelativeAndAbsolutePathsShareOneDatabase()
+    {
+        using var dbInfo = DisposableFile.GenerateInTemp("db");
+        var relativePath = Path.GetRelativePath(Directory.GetCurrentDirectory(), dbInfo.FileName);
+
+        using (var absolute = new DuckDBConnection(dbInfo.ConnectionString))
+        using (var relative = new DuckDBConnection($"DataSource={relativePath}"))
+        {
+            absolute.Open();
+            relative.Open();
+
+            absolute.ExecuteNonQuery("CREATE TABLE t (i INTEGER); INSERT INTO t SELECT * FROM range(1000);");
+            relative.ExecuteNonQuery("INSERT INTO t VALUES (-1);");
+        }
+
+        using var check = new DuckDBConnection(dbInfo.ConnectionString);
+        check.ExecuteScalar<long>("SELECT count(*) FROM t").Should().Be(1001);
+    }
+
+    [Fact]
+    public void FileNamesDifferingInCaseShareOneDatabaseOnlyOnWindowsAndMacOS()
+    {
+        using var upperFile = DisposableFile.GenerateInTemp("db");
+        using var lowerFile = new DisposableFile(Path.Combine(Path.GetDirectoryName(upperFile.FileName), Path.GetFileName(upperFile.FileName).ToLowerInvariant()));
+
+        using var upper = new DuckDBConnection(upperFile.ConnectionString);
+        using var lower = new DuckDBConnection(lowerFile.ConnectionString);
+        upper.Open();
+        lower.Open();
+
+        upper.ExecuteNonQuery("CREATE TABLE t (i INTEGER);");
+
+        var shared = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+        lower.ExecuteScalar<long>("SELECT count(*) FROM duckdb_tables() WHERE table_name = 't'").Should().Be(shared ? 1 : 0);
+    }
+
+    [Fact]
+    public void SharedInMemoryDatabaseIgnoresCase()
+    {
+        using var first = new DuckDBConnection("DataSource=:memory:?cache=shared");
+        using var second = new DuckDBConnection("DataSource=:MEMORY:?CACHE=SHARED");
+        first.Open();
+        second.Open();
+
+        first.ExecuteNonQuery("CREATE TABLE t (i INTEGER);");
+
+        second.ExecuteScalar<long>("SELECT count(*) FROM duckdb_tables() WHERE table_name = 't'").Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("md:my_db")]
+    [InlineData("ducklake:metadata.ducklake")]
+    [InlineData("~/my.db")]
+    public void DataSourceThatIsNotALocalPathIsCachedAsWritten(string dataSource)
+    {
+        ConnectionManager.GetCacheKey(DuckDBConnectionStringBuilder.Parse($"DataSource={dataSource}")).Should().Be(dataSource);
     }
 
     [Fact]
