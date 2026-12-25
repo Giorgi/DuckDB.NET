@@ -76,6 +76,22 @@ To connect to [MotherDuck](https://motherduck.com):
 using var duckDBConnection = new DuckDBConnection("DataSource=md:{your_database}?motherduck_token=ey...");
 ```
 
+### Native AOT and trimming
+
+DuckDB.NET.Data can be used in applications published with `PublishAot` or `PublishTrimmed`, and publishes without warnings. Two uses need something from the application, and the compiler cannot warn about them:
+
+- **Reading a value as a type you choose**: a class or struct read from a STRUCT, or a collection class other than `List<T>` and `Dictionary<TKey, TValue>`. Keep its constructor and properties with a `DynamicDependency` attribute, on a method that your code calls, and those of the classes and structs it contains. Without the constructor, reading throws `MissingMethodException`. Without the properties, they are left at their default values, with no error.
+- **Reading a MAP with `GetValue`** under Native AOT, or its type with `GetFieldType` or `GetSchemaTable` on .NET 8. The dictionary has to be in the application's code, or `NotSupportedException` is thrown. DuckDB.NET names the common ones: keys of type `string`, `int`, `long` or `Guid`, with values of type `string`, `int`, `long`, `double`, `bool`, `DateTime` or `Guid`, or a LIST, MAP or STRUCT. A `GetFieldValue` call that names any other is enough.
+
+```cs
+[DynamicDependency(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicProperties, typeof(Person))]
+private static void PrintPerson(DuckDBDataReader reader)
+{
+  var person = reader.GetFieldValue<Person>(0);
+  var prices = reader.GetFieldValue<Dictionary<DateOnly, decimal>>(1);
+}
+```
+
 ## DuckDB Extensions (C#)
 
 If you want to build DuckDB extensions with C#, see [Giorgi/DuckDB.ExtensionKit](https://github.com/Giorgi/DuckDB.ExtensionKit).

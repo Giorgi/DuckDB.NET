@@ -316,6 +316,10 @@ internal class VectorDataReaderBase : IDisposable, IDuckDBDataReader
         // - An application compiled ahead of time has no code for such a type and cannot make any. There the
         //   value is read as an object and unboxed, which needs no code for the type. It is slower.
         [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicMethods, typeof(NullableReader<>))]
+        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "CreateDelegate looks up Read, which the DynamicDependency attribute keeps.")]
+        [UnconditionalSuppressMessage("Trimming", "IL2080", Justification = "As IL2081, reported by the .NET 8 analyzer.")]
+        [UnconditionalSuppressMessage("Trimming", "IL2081", Justification = "The new() constraint that 'where TValue : struct' implies is met by every value type, and the reader's constructor is kept by the DynamicDependency attribute.")]
+        [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The MakeGenericType call runs only where RuntimeFeature.IsDynamicCodeSupported is true, tested in this method; the .NET 8 analyzer does not recognise that guard.")]
         private static Func<VectorDataReaderBase, ulong, T> Compile()
         {
             if (underlyingType is null) return null!;

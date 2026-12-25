@@ -15,7 +15,9 @@ internal sealed partial class ListVectorDataReader
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(ValueListBuilder<>))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(NullableListBuilder<>))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(ReferenceListBuilder<>))]
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "As IL2071, reported by the .NET 8 analyzer.")]
     [UnconditionalSuppressMessage("Trimming", "IL2071", Justification = "The new() constraint that 'where T : struct' implies is met by every value type, and the builders' constructors are kept by the DynamicDependency attributes. The MakeGenericType calls run only where dynamic code is supported.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The MakeGenericType calls run only where RuntimeFeature.IsDynamicCodeSupported is true, tested in this method; the .NET 8 analyzer does not recognise that guard.")]
     private static ListBuilder? CreateBuilder(Type elementType)
     {
         var known = Value<bool>(elementType) ?? Value<byte>(elementType) ?? Value<sbyte>(elementType)

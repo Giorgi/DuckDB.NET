@@ -14,8 +14,9 @@ internal sealed partial class MapVectorDataReader
     //
     // The key and value types are read from dictionaryType again rather than passed from CreatePlan: passed as a Type
     // parameter, MakeGenericType of NullableValueMapBuilder<,> raises the trim warnings IL2070 and IL2071 (the new()
-    // that 'where TValue : struct' implies), which the analyzer does not raise for the result of GetGenericArguments.
-    // The list reader takes its element type as a parameter and suppresses IL2071 instead.
+    // that 'where TValue : struct' implies), which the analyzer does not raise for the result of GetGenericArguments
+    // (the .NET 11 one raises IL2055). The list reader takes its element type as a parameter and suppresses IL2071
+    // instead.
     //
     // A builder is generic over the key and value types, and is found in the same three ways as the nullable reader
     // in VectorDataReaderBase, for applications that are trimmed or compiled ahead of time:
@@ -24,6 +25,7 @@ internal sealed partial class MapVectorDataReader
     // - elsewhere the dictionary is filled through IDictionary.
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(MapBuilder<,>))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(NullableValueMapBuilder<,>))]
+    [UnconditionalSuppressMessage("Trimming", "IL2055", Justification = "As IL2071 in the list reader, reported by the .NET 11 analyzer: every value type meets the new() constraint, and the builders' constructors are kept by the DynamicDependency attributes.")]
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The MakeGenericType calls run only where RuntimeFeature.IsDynamicCodeSupported is true, tested in this method; the .NET 8 analyzer does not recognise that guard.")]
     private static MapBuilder? CreateBuilder(Type targetType, Type? dictionaryType)
     {
@@ -99,7 +101,6 @@ internal sealed partial class MapVectorDataReader
 
         // A Dictionary<TKey, TValue> has room for every entry when it is created; a derived class grows as entries
         // are added.
-        [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "DerivedType is the type the caller asked for, which the caller's code refers to, as the IDictionary path creates it with Activator as well.")]
         protected Dictionary<TKey, TValue> Create<TKey, TValue>(ulong length) where TKey : notnull
         {
             if (DerivedType == null)
@@ -107,7 +108,7 @@ internal sealed partial class MapVectorDataReader
                 return new Dictionary<TKey, TValue>((int)length);
             }
 
-            return (Dictionary<TKey, TValue>)Activator.CreateInstance(DerivedType)!;
+            return (Dictionary<TKey, TValue>)DerivedType.CreateInstance();
         }
     }
 
