@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Diagnostics;
 using DuckDB.NET.Test.Helpers;
 
@@ -295,6 +296,24 @@ public class DuckDBConnectionTests
         var expectedInsertions = 2 * reps;
         var insertions = await duckDBConnection.QuerySingleAsync<int>("SELECT COUNT(*) FROM INSERTIONS;");
         insertions.Should().Be(expectedInsertions);
+    }
+
+    [Fact]
+    public void CreateBatchUsesConnectionAndCurrentTransaction()
+    {
+        using var connection = new DuckDBConnection("DataSource=:memory:");
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        using var batch = connection.CreateBatch();
+        batch.Should().BeOfType<DuckDBBatch>();
+        batch.Connection.Should().BeSameAs(connection);
+        batch.Transaction.Should().BeSameAs(transaction);
+
+        using var baseBatch = ((DbConnection)connection).CreateBatch();
+        baseBatch.Should().BeOfType<DuckDBBatch>();
+        baseBatch.Connection.Should().BeSameAs(connection);
+        baseBatch.Transaction.Should().BeSameAs(transaction);
     }
 
     [Fact]
