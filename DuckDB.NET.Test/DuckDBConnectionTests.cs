@@ -102,6 +102,51 @@ public class DuckDBConnectionTests
         duckDBConnection.State.Should().Be(ConnectionState.Closed);
     }
 
+    // https://github.com/Giorgi/DuckDB.NET/issues/410
+    [Fact]
+    [Trait("Category", "Baseline")]
+    public void OpenAfterConnectionStringChangeOpensTheNewDatabase()
+    {
+        using var first = DisposableFile.GenerateInTemp("db");
+        using var second = DisposableFile.GenerateInTemp("db");
+        const string countTables = "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'written_after_switch'";
+
+        using var duckDBConnection = new DuckDBConnection(first.ConnectionString);
+        duckDBConnection.Open();
+        duckDBConnection.Close();
+
+        duckDBConnection.ConnectionString = second.ConnectionString;
+        duckDBConnection.Open();
+        duckDBConnection.Execute("CREATE TABLE written_after_switch(i INT)");
+        duckDBConnection.Close();
+
+        using (var secondConnection = new DuckDBConnection(second.ConnectionString))
+        {
+            secondConnection.ExecuteScalar<long>(countTables).Should().Be(1);
+        }
+
+        using (var firstConnection = new DuckDBConnection(first.ConnectionString))
+        {
+            firstConnection.ExecuteScalar<long>(countTables).Should().Be(0);
+        }
+
+        duckDBConnection.DataSource.Should().Be(second.FileName);
+    }
+
+    [Fact]
+    [Trait("Category", "Baseline")]
+    public void ConnectionStringCannotBeChangedWhileOpen()
+    {
+        using var duckDBConnection = new DuckDBConnection(DuckDBConnectionStringBuilder.InMemoryConnectionString);
+        duckDBConnection.Open();
+
+        duckDBConnection.Invoking(c => c.ConnectionString = "DataSource=other.db").Should().Throw<InvalidOperationException>();
+
+        duckDBConnection.ConnectionString.Should().Be(DuckDBConnectionStringBuilder.InMemoryConnectionString);
+        duckDBConnection.DataSource.Should().Be(DuckDBConnectionStringBuilder.InMemoryDataSource);
+        duckDBConnection.State.Should().Be(ConnectionState.Open);
+    }
+
     /// <summary>
     /// Spin up set of tasks to randomly create connections, insert data, and close connections.
     /// </summary>
@@ -451,6 +496,30 @@ public class DuckDBConnectionTests
         }
 
         Assert.Equal(2, tableCount);
+    }
+
+    [Fact]
+    [Trait("Category", "Baseline")]
+    public void DuplicatedConnectionOpensTheNewDatabaseAfterConnectionStringChange()
+    {
+        using var db = DisposableFile.GenerateInTemp("db");
+        const string countTables = "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'written_after_switch'";
+
+        using var inMemoryConnection = new DuckDBConnection(DuckDBConnectionStringBuilder.InMemoryConnectionString);
+        inMemoryConnection.Open();
+
+        using (var duplicatedConnection = inMemoryConnection.Duplicate())
+        {
+            duplicatedConnection.ConnectionString = db.ConnectionString;
+            duplicatedConnection.Open();
+            duplicatedConnection.DataSource.Should().Be(db.FileName);
+            duplicatedConnection.Execute("CREATE TABLE written_after_switch(i INT)");
+        }
+
+        inMemoryConnection.ExecuteScalar<long>(countTables).Should().Be(0);
+
+        using var fileConnection = new DuckDBConnection(db.ConnectionString);
+        fileConnection.ExecuteScalar<long>(countTables).Should().Be(1);
     }
 
     [Theory]

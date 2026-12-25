@@ -38,7 +38,21 @@ public partial class DuckDBConnection : DbConnection
 
     [AllowNull]
     [DefaultValue("")]
-    public override string ConnectionString { get; set; }
+    public override string ConnectionString
+    {
+        get;
+        set
+        {
+            if (connectionState == ConnectionState.Open)
+            {
+                throw new InvalidOperationException("The connection string cannot be changed while the connection is open.");
+            }
+
+            field = value ?? string.Empty;
+            parsedConnection = null;
+            inMemoryDuplication = false;
+        }
+    }
 
     public override string Database
     {
