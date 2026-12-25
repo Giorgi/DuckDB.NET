@@ -50,6 +50,7 @@ public partial class DuckDBConnection : DbConnection
 
             field = value ?? string.Empty;
             parsedConnection = null;
+            inMemoryDuplication = false;
         }
     }
 

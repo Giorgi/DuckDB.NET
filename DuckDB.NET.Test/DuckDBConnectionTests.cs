@@ -498,6 +498,30 @@ public class DuckDBConnectionTests
         Assert.Equal(2, tableCount);
     }
 
+    [Fact]
+    [Trait("Category", "Baseline")]
+    public void DuplicatedConnectionOpensTheNewDatabaseAfterConnectionStringChange()
+    {
+        using var db = DisposableFile.GenerateInTemp("db");
+        const string countTables = "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'written_after_switch'";
+
+        using var inMemoryConnection = new DuckDBConnection(DuckDBConnectionStringBuilder.InMemoryConnectionString);
+        inMemoryConnection.Open();
+
+        using (var duplicatedConnection = inMemoryConnection.Duplicate())
+        {
+            duplicatedConnection.ConnectionString = db.ConnectionString;
+            duplicatedConnection.Open();
+            duplicatedConnection.DataSource.Should().Be(db.FileName);
+            duplicatedConnection.Execute("CREATE TABLE written_after_switch(i INT)");
+        }
+
+        inMemoryConnection.ExecuteScalar<long>(countTables).Should().Be(0);
+
+        using var fileConnection = new DuckDBConnection(db.ConnectionString);
+        fileConnection.ExecuteScalar<long>(countTables).Should().Be(1);
+    }
+
     [Theory]
     [InlineData("threads", 2)]
     [InlineData("Threads", 8)]
