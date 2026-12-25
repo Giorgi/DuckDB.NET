@@ -276,12 +276,14 @@ public sealed class DuckDBDataReader : DbDataReader
     }
 
     [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)]
+    [UnconditionalSuppressMessage("Trimming", "IL2073", Justification = "The type is that of a column, and ADO.NET reads no members of it. Annotating the readers would keep the public members of every column type in the application, about 140 KB with Native AOT.")]
     public override Type GetFieldType(int ordinal)
     {
         return vectorReaders[ordinal].ClrType;
     }
 
     [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)]
+    [UnconditionalSuppressMessage("Trimming", "IL2073", Justification = "As in GetFieldType.")]
     public override Type GetProviderSpecificFieldType(int ordinal)
     {
         return vectorReaders[ordinal].ProviderSpecificClrType;
@@ -459,6 +461,7 @@ public sealed class DuckDBDataReader : DbDataReader
         return new DbEnumerator(this, behavior == CommandBehavior.CloseConnection);
     }
 
+    [UnconditionalSuppressMessage("ReflectionAnalysis", "IL2111", Justification = "The DataType column holds Type objects, and Type.TypeInitializer, which this reports, is not read by DataTable.")]
     public override DataTable GetSchemaTable()
     {
         var table = new DataTable

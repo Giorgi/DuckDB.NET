@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 
@@ -232,7 +233,7 @@ internal static class ClrToDuckDBConverter
 
     private static DuckDBValue CreateListFromClrType(ICollection collection, DbType dbType, ParameterLabel parameter)
     {
-        var elementType = collection.GetType().GetInterface(typeof(IEnumerable<>).Name)?.GetGenericArguments()[0];
+        var elementType = GetElementType(collection);
 
         // With an assigned DbType the items are converted to its CLR type, so the list has that type's items. Not when
         // the items are collections themselves, and not for Decimal and VarNumeric when the element type is a concrete
@@ -257,6 +258,14 @@ internal static class ClrToDuckDBConverter
         var values = BuildValues(childType, collection, dbType, parameter);
 
         return ThrowIfNotCreated(NativeMethods.Value.DuckDBCreateListValue(childType, values, collection.Count), values, childType, "list");
+    }
+
+    // The T of the IEnumerable<T> the collection implements, or null. Its own type arguments do not tell: the values of a
+    // Dictionary<TKey, TValue> have two, and a class derived from a List<T> may have none.
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The trimmer removes an interface from a type only when nothing refers to that interface, and this method refers to IEnumerable<T>.")]
+    private static Type? GetElementType(ICollection collection)
+    {
+        return collection.GetType().GetInterface(typeof(IEnumerable<>).Name)?.GetGenericArguments()[0];
     }
 
     // DuckDB converts every item to the type of the items of the list or array. When one cannot be converted, an

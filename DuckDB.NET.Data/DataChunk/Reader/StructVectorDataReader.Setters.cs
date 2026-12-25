@@ -13,7 +13,9 @@ internal sealed partial class StructVectorDataReader
     // A typed setter per settable property where code can be made at run time, a boxed one where it cannot.
     private static readonly ConcurrentDictionary<Type, PropertySetter[]> SetterCache = new();
 
-    // The public properties that have a set method, whatever its access.
+    // The public properties that have a set method, whatever its access. A property whose set method was trimmed away is
+    // not seen here, and is left at its default.
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "The application keeps the properties of the types it reads a STRUCT as (README.md, Native AOT and trimming).")]
     private static List<PropertyInfo> SettableProperties(Type type)
     {
         var properties = new List<PropertyInfo>();
