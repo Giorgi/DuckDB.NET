@@ -52,7 +52,7 @@ public class ParameterCollectionTests(DuckDBDatabaseFixture db) : DuckDBTestBase
     public void ParameterCountMismatchTest()
     {
         Command.CommandText = "SELECT ?";
-        Command.Invoking(dbCommand => dbCommand.ExecuteScalar()).Should().Throw<InvalidOperationException>();
+        Command.Invoking(dbCommand => dbCommand.ExecuteScalar()).Should().Throw<DuckDBException>().WithMessage("*not provided*: 1");
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public class ParameterCollectionTests(DuckDBDatabaseFixture db) : DuckDBTestBase
         Connection.Execute("CREATE TABLE DapperParametersObjectBindingFailTest (a INTEGER, b TEXT);");
 
         Connection.Invoking(con => con.Execute(queryStatement, new { param1 = 1, param2 = "hello" }))
-            .Should().ThrowExactly<InvalidOperationException>();
+            .Should().ThrowExactly<DuckDBException>().WithMessage("*not provided*");
     }
 
     [Fact]

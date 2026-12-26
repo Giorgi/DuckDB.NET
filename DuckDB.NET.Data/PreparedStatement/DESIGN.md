@@ -31,7 +31,7 @@ for each statement:
   duckdb_prepare_extracted_statement                 DuckDB binds and plans it
   duckdb_prepared_statement_type
   BindParameters(statement, parameters, entry: null)
-    duckdb_nparams
+    duckdb_nparams (positional)
     per parameter: duckdb_bind_parameter_index (named) and duckdb_param_logical_type
     ClrToDuckDBConverter.ToDuckDBValue -> duckdb_bind_value
   duckdb_execute_prepared[_streaming]
@@ -81,17 +81,21 @@ statement reports -1. `ExecuteNonQuery` and `DuckDBDataReader.RecordsAffected` s
 `PreparedStatement.BindParameters` runs on every execution, on both paths. With an entry, the parameter count, each
 parameter's logical type and the index of each name come from the entry; without one they are asked of DuckDB.
 
-1. **Count.** Fewer values in the collection than DuckDB expects is an `InvalidOperationException`. More is allowed.
+1. **Count.** The number of values is not checked. `duckdb_nparams` also counts each `$name` that DuckDB fills from
+   the session variable of that name (`SET VARIABLE`, since 2.0), so it is not the number of values the caller has to
+   give. A parameter that has neither a value nor a variable is reported by DuckDB when the statement executes, as a
+   `DuckDBException`. More values than parameters is allowed. Pinned by `SessionVariableParameterTests`.
 2. **Named or positional.** If any parameter in the collection has a name, every parameter is bound by name, and a
-   name the statement does not declare is skipped. Otherwise the first `ParameterCount` values are bound by position,
-   from 1.
+   name the statement does not declare is skipped. Otherwise the values are bound by position, from 1, up to
+   `ParameterCount`.
 3. **Type.** Each value is converted to the type DuckDB reports for its parameter (below), then bound with
    `duckdb_bind_value`. A failed bind is an `InvalidOperationException` with DuckDB's message.
 
 DuckDB checks what was bound only when the statement executes (`PreparedStatementData::Bind`): a parameter left
-without a value is an error naming it, and every value is cast with `DefaultTryCastAs` to the parameter's type. A
-value that cannot be cast is "Type mismatch for binding parameter ...". So the converter does not have to produce
-exactly the parameter's type: it has to produce a value DuckDB can cast to it, losing nothing on the way.
+without a value, and with no session variable of its name, is an error naming it, and every value is cast with
+`DefaultTryCastAs` to the parameter's type. A value that cannot be cast is "Type mismatch for binding parameter ...".
+So the converter does not have to produce exactly the parameter's type: it has to produce a value DuckDB can cast to
+it, losing nothing on the way.
 
 The loops index the typed collection instead of using `foreach` or LINQ, which allocated on every execution.
 
