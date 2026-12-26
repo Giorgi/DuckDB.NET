@@ -51,6 +51,6 @@ public class ExtractStatementsTests(DuckDBDatabaseFixture db) : DuckDBTestBase(d
         var dataReader = Command.ExecuteReader();
 
         dataReader.Invoking(reader => reader.NextResult()).Should()
-            .Throw<InvalidOperationException>().Where(e => e.Message.Contains("Invalid number of parameters. Expected 2, got 1"));
+            .Throw<DuckDBException>().WithMessage("*not provided*: 2");
     }
 }

@@ -127,16 +127,11 @@ internal sealed class PreparedStatement : IDisposable
     /// <summary>
     /// Binds the parameters of the collection to the statement. With an entry, the parameter count, the type of each
     /// parameter and the index of each name come from what the entry read when it was prepared; without one, they
-    /// are asked of DuckDB.
+    /// are asked of DuckDB. A parameter without a value is not an error here: when the statement executes, DuckDB
+    /// fills $name from the session variable of that name, and reports the parameters that are still missing.
     /// </summary>
     internal static void BindParameters(DuckDBPreparedStatement preparedStatement, DuckDBParameterCollection parameterCollection, PreparedStatementEntry? entry)
     {
-        var expectedParameters = entry?.ParameterCount ?? NativeMethods.PreparedStatements.DuckDBParams(preparedStatement);
-        if (parameterCollection.Count < expectedParameters)
-        {
-            throw new InvalidOperationException($"Invalid number of parameters. Expected {expectedParameters}, got {parameterCollection.Count}");
-        }
-
         // Index-based iteration over the typed collection avoids the per-execution allocations of
         // OfType<>().Any(...) and of the boxed List enumerator that `foreach (DuckDBParameter ...)`
         // over the non-generic collection would produce. BindParameters runs on every execution.
@@ -165,7 +160,10 @@ internal sealed class PreparedStatement : IDisposable
         }
         else
         {
-            for (var i = 0; i < expectedParameters; ++i)
+            var parameterCount = entry?.ParameterCount ?? NativeMethods.PreparedStatements.DuckDBParams(preparedStatement);
+            var boundCount = Math.Min(count, parameterCount);
+
+            for (var i = 0; i < boundCount; ++i)
             {
                 var param = parameterCollection[i];
                 BindParameter(preparedStatement, i + 1, param, entry);
