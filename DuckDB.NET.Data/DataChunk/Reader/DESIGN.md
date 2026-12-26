@@ -653,6 +653,11 @@ ENUM row, and `TemporalConversionTests.cs` and `Parameters/TimeTests.cs` the dat
   `DuckDBTimeTz`, `DuckDBInterval`) instead of `DateOnly`, `DateTime`, `TimeOnly`, `DateTimeOffset`, `TimeSpan`; a
   STRUCT gave an empty `object`; a LIST or an ARRAY threw `InvalidCastException`, and a MAP
   `InvalidOperationException`. Pinned by `ObjectTargetReadTests`.
+- **A STRUCT reads as `List<KeyValuePair<string, object>>`,** or a class derived from it: every field in order, with
+  its name. It is the read that keeps all the fields of an unnamed struct, `row(1, 2)`: DuckDB reports the empty name
+  for each of them, so the `Dictionary<string, object>` that `GetValue` returns holds only the last. A struct inside
+  the struct is read as its default type, the dictionary. Pinned by the `ReadStructAsKeyValueList...` tests in
+  `DuckDBDataReaderStructTests`.
 - **A fraction read as an integer type is refused** (2.0 item 5), for FLOAT, DOUBLE and DECIMAL alike, on every
   path: 1.5, 2.5, -0.5, 0.1 and 41.99999999999999 as `int` throw `InvalidCastException`; 42.0 and -0.0 read as 42
   and 0. There is no tolerance for a value that is nearly whole: read it as `double` or `decimal` and round it.
