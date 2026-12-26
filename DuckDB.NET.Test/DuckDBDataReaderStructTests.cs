@@ -137,6 +137,62 @@ public class DuckDBDataReaderStructTests(DuckDBDatabaseFixture db) : DuckDBTestB
         reader.Invoking(r => r.GetFieldValue<Struct4>(0)).Should().Throw<InvalidCastException>().WithMessage(error);
     }
 
+    [Fact]
+    public void ReadStructAsKeyValueListKeepsFieldOrder()
+    {
+        Command.CommandText = "SELECT {'z': 1, 'a': NULL, 'M': 'test'};";
+        using var reader = Command.ExecuteReader();
+        reader.Read();
+
+        var value = reader.GetFieldValue<List<KeyValuePair<string, object>>>(0);
+        value.Should().Equal(Field("z", 1), Field("a", null), Field("M", "test"));
+    }
+
+    [Fact]
+    public void ReadStructAsKeyValueListKeepsEveryFieldOfUnnamedStruct()
+    {
+        Command.CommandText = "SELECT row(range::INTEGER, NULL, 'row ' || range) FROM range(5000);";
+        using var reader = Command.ExecuteReader();
+
+        for (var index = 0; index < 5000; index++)
+        {
+            reader.Read().Should().BeTrue();
+
+            var value = reader.GetFieldValue<List<KeyValuePair<string, object>>>(0);
+            value.Should().Equal(Field("", index), Field("", null), Field("", $"row {index}"));
+        }
+    }
+
+    [Fact]
+    public void ReadStructAsKeyValueListInsideList()
+    {
+        Command.CommandText = "SELECT [row(1, 'a'), NULL, row(2, 'b')];";
+        using var reader = Command.ExecuteReader();
+        reader.Read();
+
+        var value = reader.GetFieldValue<List<List<KeyValuePair<string, object>>>>(0);
+        value.Should().HaveCount(3);
+        value[0].Should().Equal(Field("", 1), Field("", "a"));
+        value[1].Should().BeNull();
+        value[2].Should().Equal(Field("", 2), Field("", "b"));
+    }
+
+    [Fact]
+    public void ReadStructAsKeyValueListIntoDerivedClass()
+    {
+        Command.CommandText = "SELECT row(1, 2);";
+        using var reader = Command.ExecuteReader();
+        reader.Read();
+
+        var value = reader.GetFieldValue<FieldList>(0);
+        value.Should().Equal(Field("", 1), Field("", 2));
+        reader.GetValue(0).Should().BeOfType<Dictionary<string, object>>();
+    }
+
+    private static KeyValuePair<string, object> Field(string name, object value) => new(name, value);
+
+    class FieldList : List<KeyValuePair<string, object>>;
+
     class Struct1
     {
         public int X { get; set; }
