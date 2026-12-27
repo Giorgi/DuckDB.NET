@@ -5,7 +5,7 @@ namespace DuckDB.NET.Data;
 public sealed class DuckDBBatchCommand : DbBatchCommand
 {
     private string commandText = string.Empty;
-    private readonly DuckDBParameterCollection parameters = new();
+    internal DuckDBParameterCollection? parameters;
     private bool countsRows;
 
     [AllowNull]
@@ -19,7 +19,7 @@ public sealed class DuckDBBatchCommand : DbBatchCommand
 
     protected override DbParameterCollection DbParameterCollection => Parameters;
 
-    public new DuckDBParameterCollection Parameters => parameters;
+    public new DuckDBParameterCollection Parameters => parameters ??= [];
 
     public override DuckDBParameter CreateParameter() => new();
 

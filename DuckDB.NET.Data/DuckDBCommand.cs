@@ -254,7 +254,7 @@ public class DuckDBCommand : DbCommand
             : PreparedStatement.PreparedStatement.PrepareMultiple(nativeConnection, CommandText, parameters, UseStreamingMode);
     }
 
-    internal IEnumerable<StatementResult> ExecuteBatchStatements(string commandText, DuckDBParameterCollection parameterCollection, bool usePreparedStatements)
+    internal IEnumerable<StatementResult> ExecuteBatchStatements(string commandText, DuckDBParameterCollection? parameterCollection, bool usePreparedStatements)
     {
         var nativeConnection = connection!.NativeConnection;
 
@@ -264,7 +264,7 @@ public class DuckDBCommand : DbCommand
     }
 
     private IEnumerable<StatementResult> ExecuteBatchPrepared(DuckDBNativeConnection nativeConnection, string commandText,
-                                                               DuckDBParameterCollection parameterCollection, bool useStreamingMode)
+                                                               DuckDBParameterCollection? parameterCollection, bool useStreamingMode)
     {
         foreach (var result in ExecutePrepared(nativeConnection, commandText, parameterCollection, useStreamingMode,
                                                connection!.GetOrPrepareStatement(commandText)))
@@ -275,7 +275,7 @@ public class DuckDBCommand : DbCommand
 
     // An iterator, like PrepareMultiple, so that an error (also from preparing again) is raised where the reader
     // expects it: inside its constructor, which then closes the connection for CommandBehavior.CloseConnection.
-    private IEnumerable<StatementResult> ExecutePrepared(DuckDBNativeConnection nativeConnection, DuckDBParameterCollection parameterCollection,
+    private IEnumerable<StatementResult> ExecutePrepared(DuckDBNativeConnection nativeConnection, DuckDBParameterCollection? parameterCollection,
                                                          bool useStreamingMode)
     {
         if (preparePending || preparedEntry is { IsStale: true })
@@ -292,7 +292,7 @@ public class DuckDBCommand : DbCommand
     }
 
     private IEnumerable<StatementResult> ExecutePrepared(DuckDBNativeConnection nativeConnection, string commandText,
-                                                          DuckDBParameterCollection parameterCollection, bool useStreamingMode,
+                                                          DuckDBParameterCollection? parameterCollection, bool useStreamingMode,
                                                           PreparedStatementEntry? entry)
     {
         if (entry is null || !entry.TryRent())

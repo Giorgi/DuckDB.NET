@@ -11,7 +11,7 @@ internal sealed class PreparedStatement : IDisposable
         this.statement = statement;
     }
 
-    public static IEnumerable<StatementResult> PrepareMultiple(DuckDBNativeConnection connection, string query, DuckDBParameterCollection parameters, bool useStreamingMode)
+    public static IEnumerable<StatementResult> PrepareMultiple(DuckDBNativeConnection connection, string query, DuckDBParameterCollection? parameters, bool useStreamingMode)
     {
         var statementCount = NativeMethods.ExtractStatements.DuckDBExtractStatements(connection, query, out var extractedStatements);
 
@@ -96,7 +96,7 @@ internal sealed class PreparedStatement : IDisposable
         return new DuckDBException(errorMessage, UdfExceptionStore.Retrieve(connection));
     }
 
-    private DuckDBResult Execute(DuckDBParameterCollection parameterCollection, bool useStreamingMode, DuckDBNativeConnection connection)
+    private DuckDBResult Execute(DuckDBParameterCollection? parameterCollection, bool useStreamingMode, DuckDBNativeConnection connection)
     {
         BindParameters(statement, parameterCollection, null);
 
@@ -129,12 +129,16 @@ internal sealed class PreparedStatement : IDisposable
     /// parameter and the index of each name come from what the entry read when it was prepared; without one, they
     /// are asked of DuckDB.
     /// </summary>
-    internal static void BindParameters(DuckDBPreparedStatement preparedStatement, DuckDBParameterCollection parameterCollection, PreparedStatementEntry? entry)
+    internal static void BindParameters(DuckDBPreparedStatement preparedStatement, DuckDBParameterCollection? parameterCollection, PreparedStatementEntry? entry)
     {
         var expectedParameters = entry?.ParameterCount ?? NativeMethods.PreparedStatements.DuckDBParams(preparedStatement);
-        if (parameterCollection.Count < expectedParameters)
+        if ((parameterCollection?.Count ?? 0) < expectedParameters)
         {
-            throw new InvalidOperationException($"Invalid number of parameters. Expected {expectedParameters}, got {parameterCollection.Count}");
+            throw new InvalidOperationException($"Invalid number of parameters. Expected {expectedParameters}, got {parameterCollection?.Count ?? 0}");
+        }
+        else if (parameterCollection is null)
+        {
+            return;
         }
 
         // Index-based iteration over the typed collection avoids the per-execution allocations of

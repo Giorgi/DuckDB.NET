@@ -87,7 +87,7 @@ internal sealed class PreparedStatementEntry : IDisposable
     /// Binds the parameters and executes. The bindings of the previous execution are cleared first, so a named
     /// parameter that is no longer in the collection is reported as missing instead of keeping its old value.
     /// </summary>
-    public DuckDBResult Execute(DuckDBParameterCollection parameters, bool useStreamingMode, DuckDBNativeConnection connection)
+    public DuckDBResult Execute(DuckDBParameterCollection? parameters, bool useStreamingMode, DuckDBNativeConnection connection)
     {
         if (!NativeMethods.PreparedStatements.DuckDBClearBindings(statement).IsSuccess())
         {

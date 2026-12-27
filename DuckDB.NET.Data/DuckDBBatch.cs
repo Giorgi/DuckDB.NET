@@ -150,7 +150,7 @@ public class DuckDBBatch : DbBatch
         {
             var batchCommand = BatchCommands[index];
             batchCommand.ResetRowsAffected();
-            foreach (var (result, statementType) in command.ExecuteBatchStatements(batchCommand.CommandText, batchCommand.Parameters, prepared))
+            foreach (var (result, statementType) in command.ExecuteBatchStatements(batchCommand.CommandText, batchCommand.parameters, prepared))
             {
                 var current = result;
                 var rowsAffected = DuckDBCommand.GetRowsAffected(ref current);
