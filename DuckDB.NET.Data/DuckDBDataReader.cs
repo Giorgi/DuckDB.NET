@@ -456,7 +456,7 @@ public sealed class DuckDBDataReader : DbDataReader
 
     public override IEnumerator GetEnumerator()
     {
-        return new DbEnumerator(this, behavior == CommandBehavior.CloseConnection);
+        return new DbEnumerator(this, (behavior & CommandBehavior.CloseConnection) != 0);
     }
 
     public override DataTable GetSchemaTable()
@@ -517,7 +517,7 @@ public sealed class DuckDBDataReader : DbDataReader
         closed = true;
         resultEnumerator.Dispose();
 
-        if (behavior == CommandBehavior.CloseConnection)
+        if ((behavior & CommandBehavior.CloseConnection) != 0)
         {
             command.CloseConnection();
         }

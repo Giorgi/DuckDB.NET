@@ -29,6 +29,10 @@ public class DuckDBClientFactory : DbProviderFactory
 
     public override DbCommand CreateCommand() => new DuckDBCommand();
 
+    public override DbBatch CreateBatch() => new DuckDBBatch();
+
+    public override DbBatchCommand CreateBatchCommand() => new DuckDBBatchCommand();
+
     public override DbConnection CreateConnection() => new DuckDBConnection();
 
     public override DbConnectionStringBuilder CreateConnectionStringBuilder() => new DuckDBConnectionStringBuilder();

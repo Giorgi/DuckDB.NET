@@ -49,6 +49,14 @@ public class DuckDBClientFactoryTests
     }
 
     [Fact]
+    public void CreateBatchReturnsDuckDBBatch()
+    {
+        using var batch = DuckDBClientFactory.Instance.CreateBatch();
+
+        Assert.IsType<DuckDBBatch>(batch);
+    }
+
+    [Fact]
     public void FactoryReportsWhatItCannotCreate()
     {
         DbProviderFactory factory = DuckDBClientFactory.Instance;
