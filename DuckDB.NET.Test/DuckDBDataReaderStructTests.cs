@@ -189,6 +189,49 @@ public class DuckDBDataReaderStructTests(DuckDBDatabaseFixture db) : DuckDBTestB
         reader.GetValue(0).Should().BeOfType<Dictionary<string, object>>();
     }
 
+    [Fact]
+    public void ReadStructAsKeyValueListReadsNestedStructsAsLists()
+    {
+        Command.CommandText = "SELECT row(row(1, row(2, 3)), {'a': 4, 'b': {'c': 5, 'd': 7}}, NULL::STRUCT(d INTEGER), 6);";
+        using var reader = Command.ExecuteReader();
+        reader.Read();
+
+        var value = reader.GetFieldValue<List<KeyValuePair<string, object>>>(0);
+        value.Should().HaveCount(4);
+
+        var unnamed = Fields(value[0].Value);
+        unnamed.Should().HaveCount(2);
+        unnamed[0].Should().Be(Field("", 1));
+        Fields(unnamed[1].Value).Should().Equal(Field("", 2), Field("", 3));
+
+        var named = Fields(value[1].Value);
+        named.Should().HaveCount(2);
+        named[0].Should().Be(Field("a", 4));
+        named[1].Key.Should().Be("b");
+        Fields(named[1].Value).Should().Equal(Field("c", 5), Field("d", 7));
+
+        value[2].Should().Be(Field("", null));
+        value[3].Should().Be(Field("", 6));
+
+        static List<KeyValuePair<string, object>> Fields(object value) =>
+            value.Should().BeOfType<List<KeyValuePair<string, object>>>().Subject;
+    }
+
+    [Fact]
+    public void ReadStructAsKeyValueListKeepsDictionariesInsideListAndMapFields()
+    {
+        Command.CommandText = "SELECT {'list': [{'a': 1}], 'map': MAP {'key': {'b': 2}}};";
+        using var reader = Command.ExecuteReader();
+        reader.Read();
+
+        var value = reader.GetFieldValue<List<KeyValuePair<string, object>>>(0);
+        value.Should().HaveCount(2);
+        value[0].Value.Should().BeOfType<List<Dictionary<string, object>>>()
+            .Which.Should().ContainSingle().Which.Should().Equal(new Dictionary<string, object> { { "a", 1 } });
+        value[1].Value.Should().BeOfType<Dictionary<string, Dictionary<string, object>>>()
+            .Which["key"].Should().Equal(new Dictionary<string, object> { { "b", 2 } });
+    }
+
     private static KeyValuePair<string, object> Field(string name, object value) => new(name, value);
 
     class FieldList : List<KeyValuePair<string, object>>;
