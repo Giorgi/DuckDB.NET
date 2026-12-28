@@ -14,6 +14,8 @@ public class DuckDBClientFactory : DbProviderFactory
 
     public override bool CanCreateDataSourceEnumerator => false;
 
+    public override bool CanCreateBatch => true;
+
     #endregion
 
     #region Constructors

@@ -140,6 +140,8 @@ public partial class DuckDBConnection : DbConnection
         return CreateCommand();
     }
 
+    public override bool CanCreateBatch => true;
+
     protected override DbBatch CreateDbBatch() => CreateBatch();
 
     public new virtual DuckDBBatch CreateBatch() => new(this, Transaction);

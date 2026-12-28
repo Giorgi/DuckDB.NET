@@ -52,8 +52,9 @@ public class DuckDBClientFactoryTests
     public void CreateBatchReturnsDuckDBBatch()
     {
         using var batch = DuckDBClientFactory.Instance.CreateBatch();
-
-        Assert.IsType<DuckDBBatch>(batch);
+        
+        batch.Should().BeOfType<DuckDBBatch>();
+        DuckDBClientFactory.Instance.CreateBatchCommand().Should().BeOfType<DuckDBBatchCommand>();
     }
 
     [Fact]
@@ -62,6 +63,7 @@ public class DuckDBClientFactoryTests
         DbProviderFactory factory = DuckDBClientFactory.Instance;
 
         // Generic data code asks these before creating anything, so they must answer, not throw.
+        Assert.True(factory.CanCreateBatch);
         Assert.False(factory.CanCreateDataAdapter);
         Assert.False(factory.CanCreateCommandBuilder);
         Assert.False(factory.CanCreateDataSourceEnumerator);

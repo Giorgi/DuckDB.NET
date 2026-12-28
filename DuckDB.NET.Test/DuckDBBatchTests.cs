@@ -413,12 +413,4 @@ public class DuckDBBatchTests(DuckDBDatabaseFixture db) : DuckDBTestBase(db)
         using var connectedBatch = Connection.CreateBatch();
         connectedBatch.Cancel();
     }
-
-    [Fact]
-    public void ProviderFactoryCreatesBatchTypes()
-    {
-        using var batch = DuckDBClientFactory.Instance.CreateBatch();
-        batch.Should().BeOfType<DuckDBBatch>();
-        DuckDBClientFactory.Instance.CreateBatchCommand().Should().BeOfType<DuckDBBatchCommand>();
-    }
 }

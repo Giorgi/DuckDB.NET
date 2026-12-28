@@ -260,6 +260,7 @@ public class DuckDBConnectionTests
         connection.Open();
         using var transaction = connection.BeginTransaction();
 
+        connection.CanCreateBatch.Should().BeTrue();
         using var batch = connection.CreateBatch();
         batch.Should().BeOfType<DuckDBBatch>();
         batch.Connection.Should().BeSameAs(connection);
