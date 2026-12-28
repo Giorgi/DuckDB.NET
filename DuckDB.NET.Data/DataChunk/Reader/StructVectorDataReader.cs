@@ -6,8 +6,8 @@ namespace DuckDB.NET.Data.DataChunk.Reader;
 // StructVectorDataReader.Setters.cs.
 internal sealed partial class StructVectorDataReader : VectorDataReaderBase
 {
-    // TODO: Replace with OrderedDictionary<string, VectorDataReaderBase> when .NET 8 support is dropped.
-    // The parallel array exists only to guarantee field-ordinal iteration in Reset/Dispose.
+    // The array holds every field by ordinal, for GetFieldList, Reset and Dispose. A dictionary, ordered or not, cannot
+    // replace it: the fields of an unnamed struct, row(1, 2), all have the empty name, so only the last one stays in it.
     private readonly Dictionary<string, VectorDataReaderBase> fieldReadersByName;
     private readonly VectorDataReaderBase[] fieldReaders;
     private readonly string[] fieldNames;
@@ -76,7 +76,8 @@ internal sealed partial class StructVectorDataReader : VectorDataReaderBase
 
     // A List<KeyValuePair<string, object>>, or a class derived from one: every field in the order of the struct, read as
     // the column's own type. Fields of the same name are all kept, as those of an unnamed struct, row(1, 2), whose names
-    // are all empty.
+    // are all empty. A field that is itself a struct is read as such a list too, so the result does not depend on the
+    // names; a struct inside a list or map field is read as a dictionary.
     private object GetFieldList(ulong offset, Type targetType)
     {
         var list = (List<KeyValuePair<string, object?>>)Activator.CreateInstance(targetType)!;
@@ -85,7 +86,15 @@ internal sealed partial class StructVectorDataReader : VectorDataReaderBase
         for (int index = 0; index < fieldReaders.Length; index++)
         {
             var reader = fieldReaders[index];
-            var value = reader.IsValid(offset) ? reader.GetValue(offset) : null;
+            object? value = null;
+
+            if (reader.IsValid(offset))
+            {
+                value = reader is StructVectorDataReader
+                    ? reader.GetValue(offset, typeof(List<KeyValuePair<string, object?>>))
+                    : reader.GetValue(offset);
+            }
+
             list.Add(new KeyValuePair<string, object?>(fieldNames[index], value));
         }
 
