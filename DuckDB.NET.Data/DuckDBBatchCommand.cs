@@ -6,6 +6,7 @@ public sealed class DuckDBBatchCommand : DbBatchCommand
 {
     private string commandText = string.Empty;
     internal DuckDBParameterCollection? parameters;
+    private ulong changedRows;
     private bool countsRows;
 
     [AllowNull]
@@ -29,20 +30,25 @@ public sealed class DuckDBBatchCommand : DbBatchCommand
 
     public override int RecordsAffected => !countsRows
         ? -1
-        : Rows > int.MaxValue
+        : changedRows > int.MaxValue
             ? throw new OverflowException($"The number of records affected exceeds int.MaxValue. Use {nameof(Rows)}.")
-            : (int)Rows;
+            : (int)changedRows;
 
     internal void ResetRowsAffected()
     {
         Rows = 0;
+        changedRows = 0;
         countsRows = false;
     }
 
     internal void AddRowsAffected(ulong rows, bool reportsAffectedRows)
     {
         Rows = checked(Rows + rows);
-        countsRows |= reportsAffectedRows;
+        if (reportsAffectedRows)
+        {
+            changedRows = checked(changedRows + rows);
+            countsRows = true;
+        }
     }
 
     public DuckDBBatchCommand()

@@ -136,6 +136,31 @@ public class DuckDBBatchTests(DuckDBDatabaseFixture db) : DuckDBTestBase(db)
     }
 
     [Fact]
+    public void ReaderSeparatesChangedRowsFromRowsReturnedBySelectInOneBatchCommand()
+    {
+        using (var setup = Connection.CreateCommand())
+        {
+            setup.CommandText = "CREATE OR REPLACE TABLE batch_mixed_counts (value INTEGER)";
+            setup.ExecuteNonQuery();
+        }
+
+        using var batch = Connection.CreateBatch();
+        batch.BatchCommands.Add(new DuckDBBatchCommand("INSERT INTO batch_mixed_counts VALUES (1); SELECT * FROM batch_mixed_counts"));
+
+        using (var reader = batch.ExecuteReader())
+        {
+            while (reader.Read()) { }
+            while (reader.NextResult())
+            {
+                while (reader.Read()) { }
+            }
+        }
+
+        batch.BatchCommands[0].Rows.Should().Be(2UL);
+        batch.BatchCommands[0].RecordsAffected.Should().Be(1);
+    }
+
+    [Fact]
     public void BatchCommandCanCreateParameter()
     {
         var batchCommand = new DuckDBBatchCommand();
@@ -214,13 +239,64 @@ public class DuckDBBatchTests(DuckDBDatabaseFixture db) : DuckDBTestBase(db)
     }
 
     [Fact]
-    public void ExecuteScalarReturnsFirstValue()
+    public void ExecuteScalarReturnsFirstValueAndIgnoresLaterSelects()
     {
         using var batch = Connection.CreateBatch();
         batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 42"));
         batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 99"));
 
         batch.ExecuteScalar().Should().Be(42);
+    }
+
+    [Fact]
+    public void ExecuteScalarReturnsValueWhenSelectIsNotFirstBatchCommand()
+    {
+        using var batch = Connection.CreateBatch();
+        batch.BatchCommands.Add(new DuckDBBatchCommand("CREATE OR REPLACE TABLE batch_scalar_order (value INTEGER)"));
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 42"));
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 99"));
+
+        batch.ExecuteScalar().Should().Be(42);
+    }
+
+    [Fact]
+    public void ExecuteScalarExecutesRemainingStatements()
+    {
+        using (var setup = Connection.CreateCommand())
+        {
+            setup.CommandText = "CREATE OR REPLACE TABLE batch_scalar_rows (value INTEGER)";
+            setup.ExecuteNonQuery();
+        }
+
+        using var batch = Connection.CreateBatch();
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 42"));
+        batch.BatchCommands.Add(new DuckDBBatchCommand("INSERT INTO batch_scalar_rows VALUES (1)"));
+
+        batch.ExecuteScalar().Should().Be(42);
+
+        using var verify = Connection.CreateCommand();
+        verify.CommandText = "SELECT count(*) FROM batch_scalar_rows";
+        verify.ExecuteScalar().Should().Be(1L);
+    }
+
+    [Fact]
+    public async Task ExecuteScalarAsyncExecutesRemainingStatements()
+    {
+        using (var setup = Connection.CreateCommand())
+        {
+            setup.CommandText = "CREATE OR REPLACE TABLE batch_scalar_async_rows (value INTEGER)";
+            setup.ExecuteNonQuery();
+        }
+
+        using var batch = Connection.CreateBatch();
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 42"));
+        batch.BatchCommands.Add(new DuckDBBatchCommand("INSERT INTO batch_scalar_async_rows VALUES (1)"));
+
+        (await batch.ExecuteScalarAsync()).Should().Be(42);
+
+        using var verify = Connection.CreateCommand();
+        verify.CommandText = "SELECT count(*) FROM batch_scalar_async_rows";
+        verify.ExecuteScalar().Should().Be(1L);
     }
 
     [Fact]

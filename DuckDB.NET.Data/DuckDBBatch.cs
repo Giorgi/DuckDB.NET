@@ -105,7 +105,9 @@ public class DuckDBBatch : DbBatch
     public override object? ExecuteScalar()
     {
         using var reader = ExecuteReader();
-        return reader.Read() ? reader.GetValue(0) : null;
+        var value = reader.Read() ? reader.GetValue(0) : null;
+        while (reader.NextResult()) { }
+        return value;
     }
 
     public override Task<int> ExecuteNonQueryAsync(CancellationToken cancellationToken = default)
@@ -136,7 +138,7 @@ public class DuckDBBatch : DbBatch
 
         for (var index = 0; index < BatchCommands.Count; index++)
         {
-            Connection!.GetOrPrepareStatement(BatchCommands[index].CommandText);
+            Connection!.PrepareStatement(BatchCommands[index].CommandText);
         }
 
         prepared = true;
