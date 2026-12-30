@@ -28,10 +28,7 @@ public sealed class DuckDBBatchCommandCollection : DbBatchCommandCollection, ILi
 
     public override void CopyTo(DbBatchCommand[] array, int arrayIndex)
     {
-        for (var index = 0; index < commands.Count; index++)
-        {
-            array[arrayIndex + index] = commands[index];
-        }
+        ((ICollection)commands).CopyTo(array, arrayIndex);
     }
 
     public int IndexOf(DuckDBBatchCommand item) => commands.IndexOf(item);

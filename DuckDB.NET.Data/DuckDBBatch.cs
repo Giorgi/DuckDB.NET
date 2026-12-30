@@ -74,8 +74,19 @@ public class DuckDBBatch : DbBatch
 
     public new Task<DuckDBDataReader> ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(ExecuteReader(behavior));
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return Task.FromCanceled<DuckDBDataReader>(cancellationToken);
+        }
+
+        try
+        {
+            return Task.FromResult(ExecuteReader(behavior));
+        }
+        catch (Exception e)
+        {
+            return Task.FromException<DuckDBDataReader>(e);
+        }
     }
 
     public override int ExecuteNonQuery()
@@ -106,20 +117,47 @@ public class DuckDBBatch : DbBatch
     {
         using var reader = ExecuteReader();
         var value = reader.Read() ? reader.GetValue(0) : null;
-        while (reader.NextResult()) { }
+        while (reader.Read()) { }
+        while (reader.NextResult())
+        {
+            while (reader.Read()) { }
+        }
+
         return value;
     }
 
     public override Task<int> ExecuteNonQueryAsync(CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(ExecuteNonQuery());
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return Task.FromCanceled<int>(cancellationToken);
+        }
+
+        try
+        {
+            return Task.FromResult(ExecuteNonQuery());
+        }
+        catch (Exception e)
+        {
+            return Task.FromException<int>(e);
+        }
     }
 
     public override Task<object?> ExecuteScalarAsync(CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(ExecuteScalar());
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return Task.FromCanceled<object?>(cancellationToken);
+        }
+
+        try
+        {
+            return Task.FromResult(ExecuteScalar());
+        }
+        catch (Exception e)
+        {
+            return Task.FromException<object?>(e);
+        }
     }
 
     protected override async Task<DbDataReader> ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
@@ -150,8 +188,13 @@ public class DuckDBBatch : DbBatch
     {
         for (var index = 0; index < BatchCommands.Count; index++)
         {
+            BatchCommands[index].ResetRowsAffected();
+        }
+
+        for (var index = 0; index < BatchCommands.Count; index++)
+        {
             var batchCommand = BatchCommands[index];
-            batchCommand.ResetRowsAffected();
+
             foreach (var (result, statementType) in command.ExecuteBatchStatements(batchCommand.CommandText, batchCommand.parameters, prepared))
             {
                 var current = result;

@@ -260,6 +260,17 @@ public class DuckDBBatchTests(DuckDBDatabaseFixture db) : DuckDBTestBase(db)
     }
 
     [Fact]
+    public void ExecuteScalarDrainsStreamingResultBeforeAdvancing()
+    {
+        using var batch = Connection.CreateBatch();
+        batch.UseStreamingMode = true;
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT * FROM range(100000)"));
+        batch.BatchCommands.Add(new DuckDBBatchCommand("SELECT 42"));
+
+        batch.ExecuteScalar().Should().Be(0L);
+    }
+
+    [Fact]
     public void ExecuteScalarExecutesRemainingStatements()
     {
         using (var setup = Connection.CreateCommand())
@@ -407,6 +418,27 @@ public class DuckDBBatchTests(DuckDBDatabaseFixture db) : DuckDBTestBase(db)
         batch.Invoking(b => b.Prepare()).Should().Throw<InvalidOperationException>();
         batch.Invoking(b => b.ExecuteReader()).Should().Throw<InvalidOperationException>();
         batch.Invoking(b => b.ExecuteNonQuery()).Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task AsyncExecutionMethodsReturnFaultedTasksOnExecutionErrors()
+    {
+        using var batch = new DuckDBBatch();
+
+        var readerTask = batch.ExecuteReaderAsync();
+        readerTask.IsFaulted.Should().BeTrue();
+        Func<Task> readerAction = () => readerTask;
+        await readerAction.Should().ThrowAsync<InvalidOperationException>();
+
+        var nonQueryTask = batch.ExecuteNonQueryAsync();
+        nonQueryTask.IsFaulted.Should().BeTrue();
+        Func<Task> nonQueryAction = () => nonQueryTask;
+        await nonQueryAction.Should().ThrowAsync<InvalidOperationException>();
+
+        var scalarTask = batch.ExecuteScalarAsync();
+        scalarTask.IsFaulted.Should().BeTrue();
+        Func<Task> scalarAction = () => scalarTask;
+        await scalarAction.Should().ThrowAsync<InvalidOperationException>();
     }
 
     [Fact]
