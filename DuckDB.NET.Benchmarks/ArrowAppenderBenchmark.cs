@@ -12,6 +12,7 @@ namespace DuckDB.NET.Benchmarks;
 // Arrow path itself. The batches are built once in GlobalSetup, so building them is not measured.
 // - AppendBatches: DuckDBArrowAppender into INTEGER columns, the types match exactly.
 // - AppendBatchesWithCast: the same int32 data into BIGINT columns, so DuckDB casts every column.
+// - AppendRows: the same batches value by value with DuckDBAppender, what Arrow data needed before 2.0.
 // - NativeCalls: the same C API calls as AppendBatches, made directly, so the difference is the wrapper's overhead.
 // Batches longer than 2048 rows with a cast need an engine with duckdb/duckdb#27664; DuckDB v2.0.0 fails them.
 // Only builds that have DuckDBArrowAppender can run it (ARROW_APPENDER, set in the project file), so every job of a
@@ -109,6 +110,32 @@ public class ArrowAppenderBenchmark
         foreach (var batch in batches)
         {
             appender.AppendBatch(batch);
+        }
+    }
+
+    [Benchmark]
+    public void AppendRows()
+    {
+        using var appender = connection.CreateAppender("bench_int");
+        var columns = new Int32Array[ColumnCount];
+
+        foreach (var batch in batches)
+        {
+            for (var column = 0; column < ColumnCount; column++)
+            {
+                columns[column] = (Int32Array)batch.Column(column);
+            }
+
+            for (var i = 0; i < batch.Length; i++)
+            {
+                appender.AppendRow((columns, i), static (row, state) =>
+                {
+                    foreach (var column in state.columns)
+                    {
+                        row.AppendValue(column.GetValue(state.i));
+                    }
+                });
+            }
         }
     }
 

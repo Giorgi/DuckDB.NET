@@ -26,7 +26,7 @@ var config = DefaultConfig.Instance
 Type[] benchmarks = [typeof(CompositeReaderBenchmark), typeof(NumericAppenderBenchmark), typeof(HugeIntAppenderBenchmark), typeof(DateAppenderBenchmark), typeof(FunctionBenchmark), typeof(ListAppenderBenchmark), typeof(DecimalAppenderBenchmark), typeof(DecimalParameterBenchmark), typeof(StringAppenderBenchmark), typeof(RowCostBenchmark), typeof(TableFunctionRowBenchmark), typeof(EnumAppenderBenchmark), typeof(MappedAppenderBenchmark), typeof(DataReaderBenchmark), typeof(DateTimeReaderBenchmark), typeof(MixedNumericReaderBenchmark), typeof(StringReaderBenchmark), typeof(TypedReaderBenchmark), typeof(WideTableReaderBenchmark), typeof(CommandBenchmark), typeof(RowMaterializationBenchmark)];
 
 #if ARROW_APPENDER
-benchmarks = [.. benchmarks, typeof(ArrowAppenderBenchmark)];
+benchmarks = [.. benchmarks, typeof(ArrowAppenderBenchmark), typeof(ArrowRailwayBenchmark)];
 #endif
 
 BenchmarkSwitcher.FromTypes(benchmarks).Run(args, config);
