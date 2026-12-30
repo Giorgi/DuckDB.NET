@@ -439,6 +439,11 @@ public class DuckDBBatchTests(DuckDBDatabaseFixture db) : DuckDBTestBase(db)
         scalarTask.IsFaulted.Should().BeTrue();
         Func<Task> scalarAction = () => scalarTask;
         await scalarAction.Should().ThrowAsync<InvalidOperationException>();
+
+        var prepareTask = batch.PrepareAsync();
+        prepareTask.IsFaulted.Should().BeTrue();
+        Func<Task> prepareAction = () => prepareTask;
+        await prepareAction.Should().ThrowAsync<InvalidOperationException>();
     }
 
     [Fact]
