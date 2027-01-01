@@ -298,6 +298,10 @@ public interface IDuckDBAppenderRow
     IDuckDBAppenderRow AppendValue(DateTime? value);
     IDuckDBAppenderRow AppendValue(DateTimeOffset? value);
     IDuckDBAppenderRow AppendValue(TimeSpan? value);
+    /// <summary>
+    /// Appends a collection to a LIST or ARRAY column, or a dictionary with the names of the fields as keys to a STRUCT
+    /// column. Values are not converted: each must have the .NET type of its item or field.
+    /// </summary>
     IDuckDBAppenderRow AppendValue<T>(IEnumerable<T>? value);
     IDuckDBAppenderRow AppendDefault();
 }

@@ -636,8 +636,24 @@ between two runs.
   `ADateTimeIsRefusedInATimeTzColumn`, `ADateIsRefusedInATimestampColumnOfATableFunction`), and for what is still
   stored the conversion tests of decision 6 and `DuckDBManagedAppenderTests.TemporalValues`.
 
+### 20. A STRUCT is written from a dictionary
+
+- **What:** `StructVectorDataWriter` has a writer for each field, made by the factory, and writes an `IDictionary`
+  whose keys are the names of the fields, ignoring case. A field without a key is NULL. A key that is no field, and a
+  second key for the same field, are refused.
+- **Why a dictionary:** it is what `StructVectorDataReader` returns by default, and `AppendValue<T>(IEnumerable<T>)`
+  takes it already, so nothing was added to `IDuckDBAppenderRow`. Objects are not written by their properties.
+- **A NULL struct marks its fields NULL,** as a NULL array does its items, and `InitializeWriter` goes on to the
+  fields, because DuckDB moves them when a list around the struct grows.
+- **Refused:** a struct with a UNION or a VARIANT field, or a list or an array of them. The factory falls back to the
+  numeric writer for them, and their vectors have no memory for it. Also one with fields such as É and é, two names to
+  DuckDB and one key here.
+- **Not measured.**
+- **Pinned by:** `DuckDBManagedAppenderStructTests`.
+
 ## Costs that are known and not yet removed
 
+- **The values of the fields of a STRUCT are boxed,** as they come from a dictionary (decision 20).
 - **A callback written against the interfaces pays the lookups of decision 8:** 11.0 ms where the typed form of
   the same function takes 3.6 ms. Non-generic methods on the interfaces would remove them.
 - **A typed function reads a nullable argument through a delegate and tests it for NULL twice:** about 1 ns per

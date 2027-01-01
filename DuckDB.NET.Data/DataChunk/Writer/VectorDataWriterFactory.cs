@@ -26,7 +26,7 @@ internal static class VectorDataWriterFactory
             DuckDBType.Varchar => new StringVectorDataWriter(vector, dataPointer, columnType),
             DuckDBType.Bit => throw new NotImplementedException($"Writing {columnType} to data chunk is not yet supported"),
             DuckDBType.Enum => new EnumVectorDataWriter(vector, dataPointer, logicalType, columnType),
-            DuckDBType.Struct => throw new NotImplementedException($"Writing {columnType} to data chunk is not yet supported"),
+            DuckDBType.Struct => new StructVectorDataWriter(vector, dataPointer, columnType, logicalType),
             DuckDBType.Decimal => new DecimalVectorDataWriter(vector, dataPointer, logicalType, columnType),
             DuckDBType.TimestampS => new TimestampVectorDataWriter(vector, dataPointer, columnType),
             DuckDBType.TimestampMs => new TimestampVectorDataWriter(vector, dataPointer, columnType),
