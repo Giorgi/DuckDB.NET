@@ -38,6 +38,8 @@ internal static class DuckDBV2TypeMap
         DUCKDB_V2_LOGICAL_TYPE_ID.LIST => DuckDBType.List,
         DUCKDB_V2_LOGICAL_TYPE_ID.ARRAY => DuckDBType.Array,
         DUCKDB_V2_LOGICAL_TYPE_ID.STRUCT => DuckDBType.Struct,
+        // An unnamed struct, row(1, 2). It shares STRUCT's layout, and V1 reports it as a STRUCT whose fields have empty names.
+        DUCKDB_V2_LOGICAL_TYPE_ID.TUPLE => DuckDBType.Struct,
         DUCKDB_V2_LOGICAL_TYPE_ID.MAP => DuckDBType.Map,
         DUCKDB_V2_LOGICAL_TYPE_ID.UUID => DuckDBType.Uuid,
         DUCKDB_V2_LOGICAL_TYPE_ID.UNION => DuckDBType.Union,
@@ -52,7 +54,7 @@ internal static class DuckDBV2TypeMap
         DUCKDB_V2_LOGICAL_TYPE_ID.VARIANT => DuckDBType.Variant,
         // DuckDBType has no member for it, but V1 reports it as 42 (DUCKDB_TYPE_TIMESTAMP_TZ_NS), so it does here too.
         DUCKDB_V2_LOGICAL_TYPE_ID.TIMESTAMP_TZ_NS => (DuckDBType)42,
-        // GEOGRAPHY, TUPLE, TYPE, UNKNOWN: V1 has no DuckDBType for them.
+        // GEOGRAPHY, TYPE, UNKNOWN: V1 has no DuckDBType for them.
         _ => DuckDBType.Invalid,
     };
 

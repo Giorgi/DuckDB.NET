@@ -384,6 +384,19 @@ V2 has no appender. `DuckDBAppender` keeps its API and writes its rows into `Exe
      V2 reports the error text as given, so `Error in replacement scan: ` is prepended to keep V1's message, and the
      callback's exception becomes the `InnerException` through `UdfErrors`. V1's `NativeMethods.ReplacementScan` is
      not merged.
+7b. Develop merged on 2027-01-01 (done), with the bindings regenerated for v2.1.0-alpha64216 (the index API,
+     COPY FROM's `copy_from_set_table_function`, `table_function_bind_get_expected_*`). What needed porting:
+     - Session variables for unbound `$name` (#425): `DuckDBV2Parameters.Execute` no longer counts the values, and
+       passes those it has. Executing a statement directly with some values but not all is "Parameter/argument count
+       mismatch" in DuckDB, which fills the rest from session variables only for a prepared statement or one executed
+       with no values, so `DuckDBV2Statements` prepares such a statement for that one execution (rows and Arrow).
+     - A STRUCT as a list of key-value pairs: V2 reports an unnamed struct, `row(1, 2)`, as TUPLE, which mapped to
+       no `DuckDBType`; it is now a Struct, as V1 reports it.
+     - A chunk DuckDB refused is not appended again (#413): `AppendDataChunk` empties the chunk even when buffering
+       it fails. The list-default fix (#412) is V1's: V2 inserts defaults with SQL, not into the chunk.
+     - ConnectionString changes (#418) and closing a connection finishing its transaction merged as they are; the
+       Duplicate test of #418 does not apply (Duplicate is obsolete here). Develop's NativeCalls Arrow benchmark calls
+       V1's public bindings and is left out.
 8. Cleanup: the connection string builder enumerates the options through V2, Data stops using V1, the fate of the V1
    declarations in Bindings is decided, and CI runs the whole test suite again.
 

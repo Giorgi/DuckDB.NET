@@ -6,8 +6,10 @@ using System.CodeDom.Compiler;
 
 namespace DuckDB.NET.Native.V2;
 
+[NativeTypeName("unsigned int")]
 [GeneratedCode("ClangSharp", "23.1.5.0")]
-internal unsafe partial struct _duckdb_v2_copy_from_bind_info
+internal enum DUCKDB_V2_INDEX_STRATEGY_KIND : uint
 {
-    public void* internal_ptr;
+    FILTER = 0,
+    MAX_ENUM = 0x7FFFFFFF,
 }

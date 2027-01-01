@@ -70,6 +70,7 @@ public class ConnectionStringTests
         connection.Database.Should().Be(DuckDBConnectionStringBuilder.InMemoryDataSource);
         connection.DataSource.Should().Be(DuckDBConnectionStringBuilder.InMemoryDataSource);
 
+        connection.Close();
         connection.ConnectionString = "";
 
         connection.Invoking(c => c.Database).Should().Throw<InvalidOperationException>();

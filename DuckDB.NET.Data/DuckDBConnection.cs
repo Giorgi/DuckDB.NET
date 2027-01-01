@@ -37,7 +37,20 @@ public partial class DuckDBConnection : DbConnection
 
     [AllowNull]
     [DefaultValue("")]
-    public override string ConnectionString { get; set; }
+    public override string ConnectionString
+    {
+        get;
+        set
+        {
+            if (connectionState == ConnectionState.Open)
+            {
+                throw new InvalidOperationException("The connection string cannot be changed while the connection is open.");
+            }
+
+            field = value ?? string.Empty;
+            parsedConnection = null;
+        }
+    }
 
     public override string Database
     {
@@ -105,6 +118,9 @@ public partial class DuckDBConnection : DbConnection
 
         // Before the native connection goes back: the database must not outlive ConnectionManager's last reference.
         DisposePreparedStatements();
+
+        // DbConnection.Close: "The Close and CloseAsync methods roll back any pending transactions."
+        Transaction?.MarkFinished();
 
         if (connectionReference is not null) //Should always be the case
         {

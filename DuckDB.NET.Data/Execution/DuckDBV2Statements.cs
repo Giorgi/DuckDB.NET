@@ -183,9 +183,12 @@ internal static unsafe class DuckDBV2Statements
         else
         {
             using var parameterInfo = ReadParameters(connection, statement);
+            var statementParameters = (ulong)parameterInfo.Count;
             code = parameterInfo.Execute(connection, parameters,
                                          (names, lengths, values, count, output, executeError) =>
-                                             NativeMethodsV2.duckdb_v2_statement_execute(connectionPointer, statementPointer, names, lengths, values, count, (_duckdb_v2_result**)output, executeError),
+                                             count > 0 && count < statementParameters
+                                                 ? ExecutePrepared(connectionPointer, statementPointer, names, lengths, values, count, output, executeError, arrow: false)
+                                                 : NativeMethodsV2.duckdb_v2_statement_execute(connectionPointer, statementPointer, names, lengths, values, count, (_duckdb_v2_result**)output, executeError),
                                          (void**)&result, &error);
         }
 
@@ -217,14 +220,45 @@ internal static unsafe class DuckDBV2Statements
         else
         {
             using var parameterInfo = ReadParameters(connection, statement);
+            var statementParameters = (ulong)parameterInfo.Count;
             code = parameterInfo.Execute(connection, parameters,
                                          (names, lengths, values, count, output, executeError) =>
-                                             NativeMethodsV2.duckdb_v2_statement_execute_arrow(connectionPointer, statementPointer, names, lengths, values, count, 0,
-                                                                                               (_duckdb_v2_arrow_result**)output, executeError),
+                                             count > 0 && count < statementParameters
+                                                 ? ExecutePrepared(connectionPointer, statementPointer, names, lengths, values, count, output, executeError, arrow: true)
+                                                 : NativeMethodsV2.duckdb_v2_statement_execute_arrow(connectionPointer, statementPointer, names, lengths, values, count, 0,
+                                                                                                     (_duckdb_v2_arrow_result**)output, executeError),
                                          (void**)&result, &error);
         }
 
         return WrapArrow(code, result, ref error, connection);
+    }
+
+    // Values for some of the parameters but not all: the rest are $name that DuckDB fills from the session variable of
+    // that name. DuckDB does that for a prepared statement, and for a statement executed with no values, but executing a
+    // statement directly with some values is "Parameter/argument count mismatch". Such a statement is prepared for this
+    // one execution. Its result does not need the prepared statement: duckdb_v2_prepared_statement_destroy allows
+    // destroying it while results made from it are live.
+    private static DUCKDB_V2_ERROR ExecutePrepared(_duckdb_v2_connection* connection, _duckdb_v2_sql_statement* statement, sbyte** names,
+                                                   ulong* lengths, _duckdb_v2_value** values, ulong count, void** output,
+                                                   _duckdb_v2_error_info** error, bool arrow)
+    {
+        _duckdb_v2_prepared_statement* prepared;
+        var code = NativeMethodsV2.duckdb_v2_prepared_statement_create(connection, statement, 0, &prepared, error);
+        if (code != DUCKDB_V2_ERROR.NONE)
+        {
+            return code;
+        }
+
+        try
+        {
+            return arrow
+                ? NativeMethodsV2.duckdb_v2_prepared_statement_execute_arrow(prepared, names, lengths, values, count, 0, (_duckdb_v2_arrow_result**)output, error)
+                : NativeMethodsV2.duckdb_v2_prepared_statement_execute(prepared, names, lengths, values, count, (_duckdb_v2_result**)output, error);
+        }
+        finally
+        {
+            NativeMethodsV2.duckdb_v2_prepared_statement_destroy(&prepared);
+        }
     }
 
     /// <summary>The Arrow result of an execution, or the exception for its failure.</summary>

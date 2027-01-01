@@ -8,10 +8,11 @@ namespace DuckDB.NET.Data.DataChunk.Reader;
 // StructVectorDataReader.Setters.cs.
 internal sealed partial class StructVectorDataReader : VectorDataReaderBase
 {
-    // The array holds every field by ordinal, for Reset and Dispose. A dictionary, ordered or not, cannot replace it:
-    // the fields of an unnamed struct, row(1, 2), all have the empty name, so only the last one stays in it.
+    // The array holds every field by ordinal, for GetFieldList, Reset and Dispose. A dictionary, ordered or not, cannot
+    // replace it: the fields of an unnamed struct, row(1, 2), all have the empty name, so only the last one stays in it.
     private readonly Dictionary<string, VectorDataReaderBase> fieldReadersByName;
     private readonly VectorDataReaderBase[] fieldReaders;
+    private readonly string[] fieldNames;
 
     // What GetValueCore found out about the type it was asked for last. A type's setters are worked out once per
     // process (SetterCache); this reader pairs them with its fields once per type it is asked for, as a column is
@@ -25,6 +26,7 @@ internal sealed partial class StructVectorDataReader : VectorDataReaderBase
         var memberCount = (int)DuckDBV2LogicalTypes.GetParamCount(type);
         fieldReadersByName = new Dictionary<string, VectorDataReaderBase>(memberCount, StringComparer.OrdinalIgnoreCase);
         fieldReaders = new VectorDataReaderBase[memberCount];
+        fieldNames = new string[memberCount];
 
         for (var index = 0; index < memberCount; index++)
         {
@@ -34,6 +36,7 @@ internal sealed partial class StructVectorDataReader : VectorDataReaderBase
             var reader = VectorDataReaderFactory.CreateReader(lease.Pointer, columnName);
             fieldReadersByName[name] = reader;
             fieldReaders[index] = reader;
+            fieldNames[index] = name;
         }
     }
 
@@ -50,7 +53,12 @@ internal sealed partial class StructVectorDataReader : VectorDataReaderBase
             planType = targetType;
         }
 
-        return plan.IsDictionary ? GetDictionary(offset, targetType) : GetObject(offset, targetType);
+        if (plan.IsDictionary)
+        {
+            return GetDictionary(offset, targetType);
+        }
+
+        return plan.IsFieldList ? GetFieldList(offset, targetType) : GetObject(offset, targetType);
     }
 
     // A Dictionary<string, object>, or a class derived from one: every field, read as the column's own type.
@@ -65,6 +73,33 @@ internal sealed partial class StructVectorDataReader : VectorDataReaderBase
         }
 
         return dictionary;
+    }
+
+    // A List<KeyValuePair<string, object>>, or a class derived from one: every field in the order of the struct, read as
+    // the column's own type. Fields of the same name are all kept, as those of an unnamed struct, row(1, 2), whose names
+    // are all empty. A field that is itself a struct is read as such a list too, so the result does not depend on the
+    // names; a struct inside a list or map field is read as a dictionary.
+    private object GetFieldList(ulong offset, Type targetType)
+    {
+        var list = (List<KeyValuePair<string, object?>>)Activator.CreateInstance(targetType)!;
+        list.Capacity = fieldReaders.Length;
+
+        for (int index = 0; index < fieldReaders.Length; index++)
+        {
+            var reader = fieldReaders[index];
+            object? value = null;
+
+            if (reader.IsValid(offset))
+            {
+                value = reader is StructVectorDataReader
+                    ? reader.GetValue(offset, typeof(List<KeyValuePair<string, object?>>))
+                    : reader.GetValue(offset);
+            }
+
+            list.Add(new KeyValuePair<string, object?>(fieldNames[index], value));
+        }
+
+        return list;
     }
 
     // Any other type: each property that has a field of its name is set. A C# struct is set inside its box, which is
@@ -87,7 +122,12 @@ internal sealed partial class StructVectorDataReader : VectorDataReaderBase
     {
         if (typeof(Dictionary<string, object?>).IsAssignableFrom(targetType))
         {
-            return new StructPlan(IsDictionary: true, Properties: []);
+            return new StructPlan(IsDictionary: true, IsFieldList: false, Properties: []);
+        }
+
+        if (typeof(List<KeyValuePair<string, object?>>).IsAssignableFrom(targetType))
+        {
+            return new StructPlan(IsDictionary: false, IsFieldList: true, Properties: []);
         }
 
         // A static lambda: one that used targetType allocated a closure and a delegate for every call.
@@ -106,12 +146,13 @@ internal sealed partial class StructVectorDataReader : VectorDataReaderBase
             }
         }
 
-        return new StructPlan(IsDictionary: false, Properties: [.. properties]);
+        return new StructPlan(IsDictionary: false, IsFieldList: false, Properties: [.. properties]);
     }
 
-    // IsDictionary: the target is a Dictionary<string, object> or derives from one. Properties: otherwise, the
-    // properties that are set, each with the reader of its field.
-    private readonly record struct StructPlan(bool IsDictionary, BoundProperty[] Properties);
+    // IsDictionary: the target is a Dictionary<string, object> or derives from one. IsFieldList: it is a
+    // List<KeyValuePair<string, object>> or derives from one. Properties: otherwise, the properties that are set, each
+    // with the reader of its field.
+    private readonly record struct StructPlan(bool IsDictionary, bool IsFieldList, BoundProperty[] Properties);
 
     // A property of the target type, with the reader of the field of the same name.
     private readonly record struct BoundProperty(PropertySetter Setter, VectorDataReaderBase FieldReader);

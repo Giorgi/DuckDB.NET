@@ -182,8 +182,6 @@ public class DuckDBAppender : IDisposable
             AppendDataChunk();
 
             InitVectorWriters();
-
-            rowCount = 0;
         }
 
         if (rowHasDefaults)
@@ -282,8 +280,20 @@ public class DuckDBAppender : IDisposable
         }
     }
 
-    // Buffers the rows of the chunk, which flushes the buffer every DuckDBV2AppendBuffer.FlushThreshold rows.
-    private void AppendDataChunk() => buffer.BufferChunk(rowCount, rowPatterns.AsSpan(0, (int)rowCount));
+    // Buffers the rows of the chunk, which flushes the buffer every DuckDBV2AppendBuffer.FlushThreshold rows. The chunk
+    // starts empty afterwards even when that fails (https://github.com/Giorgi/DuckDB.NET/issues/413): a failed flush
+    // has already dropped its rows, so buffering the chunk again for the next row or on Close would write them alone.
+    private void AppendDataChunk()
+    {
+        try
+        {
+            buffer.BufferChunk(rowCount, rowPatterns.AsSpan(0, (int)rowCount));
+        }
+        finally
+        {
+            rowCount = 0;
+        }
+    }
 
     private void DiscardFailedAppendRow(DuckDBAppenderRow row)
     {

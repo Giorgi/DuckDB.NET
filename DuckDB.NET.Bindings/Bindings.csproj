@@ -25,7 +25,7 @@ Fixes:
 - Some native function declarations were corrected to match duckdb.h
     </PackageReleaseNotes>
     <RootNamespace>DuckDB.NET.Native</RootNamespace>
-    <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;osx</RuntimeIdentifiers>
+    <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;osx</RuntimeIdentifiers>
     <DuckDbArtifactRoot Condition=" '$(DuckDbArtifactRoot)' == '' ">https://github.com/duckdb/duckdb/releases/download/v2.0.1</DuckDbArtifactRoot>
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>..\keyPair.snk</AssemblyOriginatorKeyFile>
@@ -46,6 +46,8 @@ Fixes:
       <_NativeLib Include="win-arm64" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-windows-arm64.tar.gz" />
       <_NativeLib Include="linux-x64" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-linux-amd64.tar.gz" />
       <_NativeLib Include="linux-arm64" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-linux-arm64.tar.gz" />
+      <_NativeLib Include="linux-musl-x64" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-linux-amd64-musl.tar.gz" />
+      <_NativeLib Include="linux-musl-arm64" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-linux-arm64-musl.tar.gz" />
       <_NativeLib Include="osx" LibUrl="$(DuckDbArtifactRoot)/duckdb-shared-libs-osx-universal.tar.gz" />
     </ItemGroup>
     <ItemGroup Condition="'$(NightlyBuild)' == 'true'">

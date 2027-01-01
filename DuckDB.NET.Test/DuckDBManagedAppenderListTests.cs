@@ -613,6 +613,92 @@ public class DuckDBManagedAppenderListTests(DuckDBDatabaseFixture db) : DuckDBTe
         reader.Read().Should().BeFalse();
     }
 
+    // AppendDefault leaves the default to DuckDB, which adds its items to the list itself. The list appended after it
+    // has to go after those items, not over them.
+    [Fact]
+    public void ListAfterADefaultListKeepsBothLists()
+    {
+        Command.CommandText = "CREATE TABLE list_after_default (id INTEGER, l INTEGER[] DEFAULT [7, 8, 9])";
+        Command.ExecuteNonQuery();
+
+        using (var appender = Connection.CreateAppender("list_after_default"))
+        {
+            appender.CreateRow().AppendValue((int?)1).AppendValue(new List<int> { 1 }).EndRow();
+            appender.CreateRow().AppendValue((int?)2).AppendDefault().EndRow();
+            appender.CreateRow().AppendValue((int?)3).AppendValue(new List<int> { 100, 200 }).EndRow();
+        }
+
+        Command.CommandText = "SELECT l::VARCHAR FROM list_after_default ORDER BY id";
+        using var reader = Command.ExecuteReader();
+
+        foreach (var expected in new[] { "[1]", "[7, 8, 9]", "[100, 200]" })
+        {
+            reader.Read().Should().BeTrue();
+            reader.GetString(0).Should().Be(expected);
+        }
+
+        reader.Read().Should().BeFalse();
+    }
+
+    // A default with more items than the list has room for makes DuckDB move the items, so the next list has to be
+    // written where they are now.
+    [Fact]
+    public void ListAfterALargeDefaultListKeepsItsItems()
+    {
+        Command.CommandText = "CREATE TABLE list_after_large_default (id INTEGER, l BIGINT[] DEFAULT range(0, 5000))";
+        Command.ExecuteNonQuery();
+
+        using (var appender = Connection.CreateAppender("list_after_large_default"))
+        {
+            appender.CreateRow().AppendValue((int?)1).AppendDefault().EndRow();
+            appender.CreateRow().AppendValue((int?)2).AppendValue(new List<long> { 111, 222 }).EndRow();
+            appender.CreateRow().AppendValue((int?)3).AppendDefault().EndRow();
+        }
+
+        var defaultItems = Enumerable.Range(0, 5000).Select(i => (long)i).ToList();
+
+        Command.CommandText = "SELECT l FROM list_after_large_default ORDER BY id";
+        using var reader = Command.ExecuteReader();
+
+        reader.Read().Should().BeTrue();
+        reader.GetFieldValue<List<long>>(0).Should().Equal(defaultItems);
+        reader.Read().Should().BeTrue();
+        reader.GetFieldValue<List<long>>(0).Should().Equal(111, 222);
+        reader.Read().Should().BeTrue();
+        reader.GetFieldValue<List<long>>(0).Should().Equal(defaultItems);
+        reader.Read().Should().BeFalse();
+    }
+
+    // The items of a nested default go into the inner lists too, inside a list or an array, so the writers of the
+    // inner lists have to catch up as well.
+    [Theory]
+    [InlineData("INTEGER[][]")]
+    [InlineData("INTEGER[][2]")]
+    public void NestedListsAfterANestedDefaultKeepTheirItems(string columnType)
+    {
+        var table = columnType == "INTEGER[][]" ? "nested_list_after_default" : "array_of_lists_after_default";
+        Command.CommandText = $"CREATE TABLE {table} (id INTEGER, l {columnType} DEFAULT [[7], [8, 9]])";
+        Command.ExecuteNonQuery();
+
+        using (var appender = Connection.CreateAppender(table))
+        {
+            appender.CreateRow().AppendValue((int?)1).AppendValue(new List<List<int>> { new() { 1 }, new() { 2 } }).EndRow();
+            appender.CreateRow().AppendValue((int?)2).AppendDefault().EndRow();
+            appender.CreateRow().AppendValue((int?)3).AppendValue(new List<List<int>> { new() { 100, 200 }, new() { 300 } }).EndRow();
+        }
+
+        Command.CommandText = $"SELECT l::VARCHAR FROM {table} ORDER BY id";
+        using var reader = Command.ExecuteReader();
+
+        foreach (var expected in new[] { "[[1], [2]]", "[[7], [8, 9]]", "[[100, 200], [300]]" })
+        {
+            reader.Read().Should().BeTrue();
+            reader.GetString(0).Should().Be(expected);
+        }
+
+        reader.Read().Should().BeFalse();
+    }
+
     // Says it has three items, gives a NULL and then fails.
     private sealed class NullThenFailure : System.Collections.ICollection, IEnumerable<int?>
     {

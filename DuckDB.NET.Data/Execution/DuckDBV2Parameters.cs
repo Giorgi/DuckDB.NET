@@ -93,7 +93,9 @@ internal sealed unsafe class DuckDBV2Parameters : IDisposable
     /// Converts the collection's values to the parameters and runs <paramref name="execute"/> with them, as V1 bound
     /// them:
     /// <list type="bullet">
-    /// <item>Fewer values than the statement needs is an <see cref="InvalidOperationException"/>; more is allowed.</item>
+    /// <item>The number of values is not checked, and more than the statement needs is allowed. A parameter left without
+    /// a value is passed to DuckDB without one: DuckDB fills $name from the session variable of that name
+    /// (<c>SET VARIABLE</c>, since 2.0), and reports a parameter that has neither as a <see cref="DuckDBException"/>.</item>
     /// <item>When any parameter in the collection has a name, every one is bound by name, and a name the statement does
     /// not declare is skipped. Otherwise they are bound by position, $1 to the first.</item>
     /// </list>
@@ -114,20 +116,6 @@ internal sealed unsafe class DuckDBV2Parameters : IDisposable
             }
         }
 
-        var expected = Count;
-        if (!hasNamedParameters)
-        {
-            for (var index = 0; index < Count; index++)
-            {
-                expected = Math.Max(expected, positions[index]);
-            }
-        }
-
-        if (count < expected)
-        {
-            throw new InvalidOperationException($"Invalid number of parameters. Expected {expected}, got {count}");
-        }
-
         // Which collection parameter each statement parameter takes, or null when the collection has none for it.
         var selected = new DuckDBParameter?[Count];
 
@@ -146,7 +134,10 @@ internal sealed unsafe class DuckDBV2Parameters : IDisposable
         {
             for (var index = 0; index < Count; index++)
             {
-                selected[index] = parameters[positions[index] - 1];
+                if (positions[index] <= count)
+                {
+                    selected[index] = parameters[positions[index] - 1];
+                }
             }
         }
 

@@ -1,0 +1,74 @@
+{
+  "version": "v1.1.1",
+  "entity": {
+    "type": "individual",
+    "role": "owner",
+    "name": "Giorgi Dalakishvili",
+    "email": "giorgi@giorgi.dev",
+    "description": "Creator and maintainer of DuckDB.NET.",
+    "webpageUrl": {
+      "url": "https://github.com/Giorgi"
+    }
+  },
+  "projects": [
+    {
+      "guid": "duckdb-net",
+      "name": "DuckDB.NET",
+      "description": "Open source ADO.NET provider and low-level bindings that let .NET applications use DuckDB, the embedded analytical database. Its ADO.NET provider packages have been downloaded more than 6.5 million times from NuGet. Documentation: https://duckdb.net",
+      "webpageUrl": {
+        "url": "https://github.com/Giorgi/DuckDB.NET"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/Giorgi/DuckDB.NET"
+      },
+      "licenses": ["spdx:MIT"],
+      "tags": ["duckdb", "dotnet", "csharp", "database", "ado-net", "olap"]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "github-sponsors",
+        "type": "payment-provider",
+        "address": "https://github.com/sponsors/Giorgi"
+      },
+      {
+        "guid": "ko-fi",
+        "type": "payment-provider",
+        "address": "https://ko-fi.com/giorgi"
+      },
+      {
+        "guid": "buy-me-a-coffee",
+        "type": "payment-provider",
+        "address": "https://buymeacoffee.com/giorgidev"
+      },
+      {
+        "guid": "bank-transfer",
+        "type": "bank",
+        "description": "Details available on request."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "annual-development",
+        "status": "active",
+        "name": "Annual development and maintenance",
+        "description": "A year of work on DuckDB.NET: full Native AOT support, so that applications using DuckDB.NET can be compiled ahead of time; migration of the bindings to version 2 of the DuckDB C API; and ongoing maintenance, including support for new DuckDB releases, bug fixes, performance work, documentation and user support.",
+        "amount": 25000,
+        "currency": "USD",
+        "frequency": "yearly",
+        "channels": ["bank-transfer"]
+      },
+      {
+        "guid": "any-amount",
+        "status": "active",
+        "name": "Support the project",
+        "description": "A contribution of any size towards the maintenance of DuckDB.NET.",
+        "amount": 0,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": ["github-sponsors", "ko-fi", "buy-me-a-coffee"]
+      }
+    ]
+  }
+}
