@@ -104,6 +104,9 @@ public partial class DuckDBConnection : DbConnection
         // Before the native connection goes back: the database must not outlive ConnectionManager's last reference.
         DisposePreparedStatements();
 
+        // DbConnection.Close: "The Close and CloseAsync methods roll back any pending transactions."
+        Transaction?.MarkFinished();
+
         if (connectionReference is not null) //Should always be the case
         {
             connectionManager.ReturnConnectionReference(connectionReference);

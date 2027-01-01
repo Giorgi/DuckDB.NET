@@ -1,3 +1,6 @@
+using DuckDB.NET.Data.Extensions;
+using DuckDB.NET.Test.Helpers;
+
 namespace DuckDB.NET.Test;
 
 public class TransactionTests(DuckDBDatabaseFixture db) : DuckDBTestBase(db)
@@ -126,6 +129,59 @@ public class TransactionTests(DuckDBDatabaseFixture db) : DuckDBTestBase(db)
 
         Connection.Invoking(connection => connection.BeginTransaction(IsolationLevel.Serializable)).Should()
             .Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void ClosingTheConnectionRollsBackTheTransaction()
+    {
+        using var file = DisposableFile.GenerateInTemp("db");
+        using var other = new DuckDBConnection(file.ConnectionString);
+        other.Open();
+        other.ExecuteNonQuery("CREATE TABLE closedTransaction (id INTEGER)");
+
+        using var connection = new DuckDBConnection(file.ConnectionString);
+        connection.Open();
+        var transaction = connection.BeginTransaction();
+        connection.ExecuteNonQuery("INSERT INTO closedTransaction VALUES (1)");
+
+        connection.Close();
+
+        transaction.Invoking(tr => tr.Commit()).Should().Throw<InvalidOperationException>();
+        other.QuerySingle<long>("SELECT count(*) FROM closedTransaction").Should().Be(0);
+    }
+
+    [Fact]
+    public void TransactionCanBeStartedAfterReopeningTheConnection()
+    {
+        using var connection = new DuckDBConnection("DataSource=:memory:");
+        connection.Open();
+        connection.BeginTransaction();
+
+        connection.Close();
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.Transaction.Should().BeNull();
+
+        connection.Invoking(con => con.BeginTransaction().Commit()).Should().NotThrow();
+    }
+
+    [Fact]
+    public void TransactionOfAClosedConnectionDoesNotAffectTheReopenedOne()
+    {
+        using var connection = new DuckDBConnection("DataSource=:memory:");
+        connection.Open();
+        var closedTransaction = connection.BeginTransaction();
+
+        connection.Close();
+        connection.Open();
+
+        connection.ExecuteNonQuery("BEGIN TRANSACTION");
+        connection.ExecuteNonQuery("CREATE TABLE reopened (id INTEGER)");
+        closedTransaction.Dispose();
+        connection.ExecuteNonQuery("COMMIT");
+
+        connection.QuerySingle<long>("SELECT count(*) FROM reopened").Should().Be(0);
     }
 
     [Fact(Skip = "Failing in nightly")]

@@ -40,22 +40,23 @@ public class DuckDBTransaction : DbTransaction
         try
         {
             connection.ExecuteNonQuery(finalizer);
-            Cleanup();
+            MarkFinished();
         }
         // If something goes wrong with the transaction, to match the
         // transaction's internal duckdb state it should still be considered
         // finished and should no longer be used
         catch (DuckDBException ex) when (ex.ErrorType == Native.DuckDBErrorType.Transaction)
         {
-            Cleanup();
+            MarkFinished();
             throw;
         }
+    }
 
-        void Cleanup()
-        {
-            connection.Transaction = null;
-            finished = true;
-        }
+    // Also called when the connection closes, which rolls back a transaction that is still active.
+    internal void MarkFinished()
+    {
+        connection.Transaction = null;
+        finished = true;
     }
 
     protected override void Dispose(bool disposing)
