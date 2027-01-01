@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace DuckDB.NET.Data.DataChunk.Reader;
 
@@ -27,11 +28,13 @@ internal sealed partial class ListVectorDataReader : VectorDataReaderBase
         itemReader = VectorDataReaderFactory.CreateReader(childVector, childType, columnName);
     }
 
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The item type is one that GetColumnType gives: a reference type, and every List<T> of those shares its code, or a value type that CreateBuilder names.")]
     protected override Type GetColumnType()
     {
         return typeof(List<>).MakeGenericType(itemReader.ClrType);
     }
 
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "As in GetColumnType.")]
     protected override Type GetColumnProviderSpecificType()
     {
         return typeof(List<>).MakeGenericType(itemReader.ProviderSpecificClrType);
@@ -75,11 +78,14 @@ internal sealed partial class ListVectorDataReader : VectorDataReaderBase
         return GetOtherList(targetType, listOffset, length);
     }
 
-    // Any type but a List<T> with a builder: created as itself, and filled by the builder if it has one.
+    // Any type but a List<T> with a builder: created as itself, and filled by the builder if it has one. Without dynamic
+    // code, that includes the lists GetValue gives for nested items, such as a List<List<int>>. The attribute keeps their
+    // constructor.
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor, typeof(List<>))]
     private IList GetOtherList(Type targetType, ulong listOffset, ulong length)
     {
         // CreatePlan refused a type that cannot be created or is not an IList.
-        var list = (IList)Activator.CreateInstance(targetType)!;
+        var list = (IList)targetType.CreateInstance();
 
         if (plan.Builder != null)
         {

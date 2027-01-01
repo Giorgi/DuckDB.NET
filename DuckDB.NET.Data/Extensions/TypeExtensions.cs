@@ -82,6 +82,11 @@ internal static class TypeExtensions
         return null;
     }
 
+    // An instance of the type a value is read as. That type comes from GetFieldValue<T>, whose T has no trim annotation in
+    // DbDataReader, and an override cannot add one, so the compiler has no way to warn the caller about it.
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "The application keeps the constructor of the types it reads values as (README.md, Native AOT and trimming). The readers keep those of the types GetValue gives.")]
+    public static object CreateInstance(this Type type) => Activator.CreateInstance(type)!;
+
     public static DuckDBLogicalType GetLogicalType<T>() => typeof(T).GetLogicalType();
 
     public static DuckDBLogicalType GetLogicalType(this Type type)

@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace DuckDB.NET.Data.DataChunk.Reader;
 
@@ -29,11 +30,13 @@ internal sealed partial class MapVectorDataReader : VectorDataReaderBase
         valueReader = VectorDataReaderFactory.CreateReader(valueVector, valueTypeLogical, columnName);
     }
 
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "KnownBuilder names the common dictionaries. Where no code can be made at run time, creating one that neither it nor the application names throws NotSupportedException (README.md, Native AOT and trimming).")]
     protected override Type GetColumnType()
     {
         return typeof(Dictionary<,>).MakeGenericType(keyReader.ClrType, valueReader.ClrType);
     }
 
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "As in GetColumnType.")]
     protected override Type GetColumnProviderSpecificType()
     {
         return typeof(Dictionary<,>).MakeGenericType(keyReader.ProviderSpecificClrType, valueReader.ProviderSpecificClrType);
@@ -63,11 +66,13 @@ internal sealed partial class MapVectorDataReader : VectorDataReaderBase
     }
 
     // Any type without a builder (see CreateBuilder): created as itself and filled through IDictionary, with every key
-    // and value read as an object.
+    // and value read as an object. Without dynamic code, that includes the dictionaries GetValue gives for nested values,
+    // such as a Dictionary<int, List<int>>. The attribute keeps their constructor.
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor, typeof(Dictionary<,>))]
     private IDictionary GetBoxedDictionary(Type targetType, ulong listOffset, ulong length)
     {
         // CreatePlan refused a type that cannot be created or is not an IDictionary.
-        var instance = (IDictionary)Activator.CreateInstance(targetType)!;
+        var instance = (IDictionary)targetType.CreateInstance();
 
         for (ulong i = 0; i < length; i++)
         {

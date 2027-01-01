@@ -1,0 +1,6 @@
+is_global = true
+
+# The analyzers that IsAotCompatible turns on. A new warning is one an application published with Native AOT would get.
+dotnet_analyzer_diagnostic.category-Trimming.severity = error
+dotnet_analyzer_diagnostic.category-AOT.severity = error
+dotnet_analyzer_diagnostic.category-SingleFile.severity = error

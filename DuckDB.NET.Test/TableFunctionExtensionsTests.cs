@@ -202,6 +202,50 @@ public class TableFunctionExtensionsTests(DuckDBDatabaseFixture db) : DuckDBTest
     }
 
     [Fact]
+    public void RegisterTableFunctionSimplifiedReadsNullableParametersOfEveryType()
+    {
+        Check(true, "true");
+        Check((sbyte)-5, "-5");
+        Check((short)-5, "-5");
+        Check(-5L, "-5");
+        Check((byte)5, "5");
+        Check((ushort)5, "5");
+        Check(5u, "5");
+        Check(5ul, "5");
+        Check(1.5f, "1.5");
+        Check(1.5d, "1.5");
+        Check(1.5m, "1.5");
+        Check((Int128)5, "5");
+        Check((UInt128)5, "5");
+        Check(new BigInteger(5), "5");
+        Check(new Guid("8a1f0e0a-0000-0000-0000-000000000001"), "'8a1f0e0a-0000-0000-0000-000000000001'::UUID");
+        Check(new DateTime(2024, 2, 29, 13, 45, 30), "TIMESTAMP '2024-02-29 13:45:30'");
+        Check(TimeSpan.FromHours(5), "INTERVAL 5 HOURS");
+        Check(new DateOnly(2024, 2, 29), "DATE '2024-02-29'");
+        Check(new TimeOnly(13, 45, 30), "TIME '13:45:30'");
+        Check((DuckDBDateOnly)new DateOnly(2024, 2, 29), "DATE '2024-02-29'");
+        Check((DuckDBTimeOnly)new TimeOnly(13, 45, 30), "TIME '13:45:30'");
+
+        void Check<T>(T expected, string argument) where T : struct
+        {
+            var function = $"ext_nullable_{typeof(T).Name}";
+            T? received = null;
+
+            Connection.RegisterTableFunction(function, (T? value) =>
+            {
+                received = value;
+                return new[] { 1 };
+            }, one => new { One = one });
+
+            Connection.QuerySingle<int>($"SELECT * FROM {function}({argument})");
+            received.Should().Be(expected);
+
+            Connection.QuerySingle<int>($"SELECT * FROM {function}(NULL)");
+            received.Should().BeNull();
+        }
+    }
+
+    [Fact]
     public void RegisterTableFunctionNamedParameter()
     {
         Connection.RegisterTableFunction("ext_named", (int count, [Named] string? prefix) =>

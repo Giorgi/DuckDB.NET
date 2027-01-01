@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.IO;
 using System.Text;
@@ -105,25 +106,24 @@ internal static class DuckDBSchema
 
     private static DataTable GetDataTypes(DuckDBConnection connection)
     {
-        var table = new DataTable(DbMetaDataCollectionNames.DataTypes);
-        foreach (var column in new (string Name, Type Type)[]
+        var table = new DataTable(DbMetaDataCollectionNames.DataTypes)
         {
-            (DbMetaDataColumnNames.TypeName, typeof(string)), (DbMetaDataColumnNames.ProviderDbType, typeof(int)),
-            (DbMetaDataColumnNames.DataType, typeof(string)), (DbMetaDataColumnNames.ColumnSize, typeof(long)),
-            (DbMetaDataColumnNames.CreateFormat, typeof(string)), (DbMetaDataColumnNames.CreateParameters, typeof(string)),
-            (DbMetaDataColumnNames.IsAutoIncrementable, typeof(bool)), (DbMetaDataColumnNames.IsBestMatch, typeof(bool)),
-            (DbMetaDataColumnNames.IsCaseSensitive, typeof(bool)), (DbMetaDataColumnNames.IsConcurrencyType, typeof(bool)),
-            (DbMetaDataColumnNames.IsFixedLength, typeof(bool)), (DbMetaDataColumnNames.IsFixedPrecisionScale, typeof(bool)),
-            (DbMetaDataColumnNames.IsLiteralSupported, typeof(bool)), (DbMetaDataColumnNames.IsLong, typeof(bool)),
-            (DbMetaDataColumnNames.IsNullable, typeof(bool)), (DbMetaDataColumnNames.IsSearchable, typeof(bool)),
-            (DbMetaDataColumnNames.IsSearchableWithLike, typeof(bool)), (DbMetaDataColumnNames.IsUnsigned, typeof(bool)),
-            (DbMetaDataColumnNames.LiteralPrefix, typeof(string)), (DbMetaDataColumnNames.LiteralSuffix, typeof(string)),
-            (DbMetaDataColumnNames.MaximumScale, typeof(short)), (DbMetaDataColumnNames.MinimumScale, typeof(short)),
-            ("NativeDataType", typeof(string))
-        })
-        {
-            table.Columns.Add(column.Name, column.Type);
-        }
+            Columns =
+            {
+                { DbMetaDataColumnNames.TypeName, typeof(string) }, { DbMetaDataColumnNames.ProviderDbType, typeof(int) },
+                { DbMetaDataColumnNames.DataType, typeof(string) }, { DbMetaDataColumnNames.ColumnSize, typeof(long) },
+                { DbMetaDataColumnNames.CreateFormat, typeof(string) }, { DbMetaDataColumnNames.CreateParameters, typeof(string) },
+                { DbMetaDataColumnNames.IsAutoIncrementable, typeof(bool) }, { DbMetaDataColumnNames.IsBestMatch, typeof(bool) },
+                { DbMetaDataColumnNames.IsCaseSensitive, typeof(bool) }, { DbMetaDataColumnNames.IsConcurrencyType, typeof(bool) },
+                { DbMetaDataColumnNames.IsFixedLength, typeof(bool) }, { DbMetaDataColumnNames.IsFixedPrecisionScale, typeof(bool) },
+                { DbMetaDataColumnNames.IsLiteralSupported, typeof(bool) }, { DbMetaDataColumnNames.IsLong, typeof(bool) },
+                { DbMetaDataColumnNames.IsNullable, typeof(bool) }, { DbMetaDataColumnNames.IsSearchable, typeof(bool) },
+                { DbMetaDataColumnNames.IsSearchableWithLike, typeof(bool) }, { DbMetaDataColumnNames.IsUnsigned, typeof(bool) },
+                { DbMetaDataColumnNames.LiteralPrefix, typeof(string) }, { DbMetaDataColumnNames.LiteralSuffix, typeof(string) },
+                { DbMetaDataColumnNames.MaximumScale, typeof(short) }, { DbMetaDataColumnNames.MinimumScale, typeof(short) },
+                { "NativeDataType", typeof(string) }
+            }
+        };
 
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT DISTINCT type_name, logical_type FROM duckdb_types() ORDER BY type_name";
@@ -433,6 +433,7 @@ internal static class DuckDBSchema
         return command;
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "DataTable.Load needs members of the column types only for expression columns, and there are none here.")]
     private static DataTable GetDataTable(string tableName, DuckDBCommand command)
     {
         var table = new DataTable(tableName);

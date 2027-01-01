@@ -45,6 +45,8 @@ Thanks to Alaric Dailey (@alaricd) for his pull requests that brought DuckDB.NET
     <AssemblyOriginatorKeyFile>..\keyPair.snk</AssemblyOriginatorKeyFile>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>enable</Nullable>
+    <!-- Runs the trim and AOT analyzers. Their warnings are errors here: see .globalconfig. -->
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(BuildType)' == 'ManagedOnly' ">

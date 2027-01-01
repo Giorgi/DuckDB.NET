@@ -238,7 +238,6 @@ internal static class TypedTableFunctions
             createScan);
     }
 
-    private static readonly MethodInfo GetValueMethod = typeof(IDuckDBValueReader).GetMethod(nameof(IDuckDBValueReader.GetValue))!;
     private static readonly MethodInfo WriteValueMethod = typeof(VectorDataWriterBase).GetMethod(nameof(VectorDataWriterBase.WriteValue))!;
 
     // Keeps the operator methods of decimal (op_Addition, op_LessThan, ...) through Native AOT trimming, which
@@ -321,14 +320,6 @@ internal static class TypedTableFunctions
 
     private static Func<IDuckDBValueReader, T> CompileValueReader<T>(TableFunctionParameter param, string functionName)
     {
-        var nullableUnderlyingType = Nullable.GetUnderlyingType(typeof(T));
-
-        if (nullableUnderlyingType is not null)
-        {
-            var readNullable = CompileNullableReader<T>(nullableUnderlyingType);
-            return reader => reader.IsNull() ? default! : readNullable(reader);
-        }
-
         var errorContext = param.IsNamed
             ? $"named parameter '{param.NamedAs}'"
             : $"argument {param.PositionalIndex!.Value + 1}";
@@ -344,16 +335,6 @@ internal static class TypedTableFunctions
             }
             return reader.GetValue<T>();
         };
-    }
-
-    private static Func<IDuckDBValueReader, T> CompileNullableReader<T>(Type underlyingType)
-    {
-        var readerParam = Expression.Parameter(typeof(IDuckDBValueReader), "reader");
-
-        var getValue = Expression.Call(readerParam, GetValueMethod.MakeGenericMethod(underlyingType));
-        var convert = Expression.Convert(getValue, typeof(T));
-
-        return Expression.Lambda<Func<IDuckDBValueReader, T>>(convert, readerParam).Compile();
     }
 
     private static IDuckDBValueReader Resolve(TableFunctionParameter param, IReadOnlyList<IDuckDBValueReader> positional, IReadOnlyDictionary<string, IDuckDBValueReader> named)
@@ -420,6 +401,8 @@ internal static class TypedTableFunctions
     //
     // DuckDB asks for at least one column today, even for count(*), but its C API does not promise it, and
     // Expression.Block throws on an empty list.
+    [UnconditionalSuppressMessage("Trimming", "IL2060", Justification = "The T of WriteValue<T> has no requirements.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "WriteValue<T> is compiled for every type GetLogicalType accepts for a column: CollectionVectorDataWriter calls it for the value types and their nullable forms, and the reference types share one.")]
     [SuppressMessage("Reliability", "S2583", Justification = "DuckDB's C API does not promise at least one projected column.")]
     private static Action<TData, VectorDataWriterBase[], ulong> CompileRowWriter<TData>(int[] projected, Type[] types, Expression[] accessors, ParameterExpression originalParam)
     {

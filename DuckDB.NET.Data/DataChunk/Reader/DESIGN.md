@@ -222,8 +222,8 @@ not use profile data to guess the target as it does for a plain virtual call.
 - **Checked with a program published both ways** (22 reads of one row): trimmed, the output is the same as with the
   expression tree. As Native AOT, `DateTime?`, `Guid?`, `bool?`, `short?` and `DuckDBDecimal?` read, where the
   expression tree threw for each because the code it called by reflection had not been compiled; and with a type
-  taken out of the list it reads through the fallback. The analyzer's AOT warning on this code is gone; two trim
-  warnings stay on the reflection lines, where the attribute does the work the analyzer cannot see.
+  taken out of the list it reads through the fallback. The analyzers' warnings on the
+  reflection lines are suppressed there, as the attribute does the work they cannot see.
 - **A new type in the list costs one `?? Known<X>()`.** A type that is missing still works everywhere; under Native
   AOT it takes the slower fallback. Nothing tests the published forms automatically.
 - The list and map readers find their builders in the same three steps (decision 9).
@@ -442,7 +442,9 @@ not use profile data to guess the target as it does for a plain virtual call.
     and none where it is not. Without a builder the items are read as objects, as before, and that object path also
     needs the list type's constructor: under Native AOT, `Activator.CreateInstance` throws `MissingMethodException`
     for a collection type the application does not create itself. That was so before for every element type but
-    the eight; a named type now works under Native AOT.
+    the eight; a named type now works under Native AOT, and so do the nested lists `GetValue` gives (a
+    `List<List<int>>`), whose constructor `GetOtherList` keeps. `GetBoxedDictionary` keeps those of its dictionaries
+    in the same way. For its own types the application does it, as `README.md` describes (Native AOT and trimming).
   - What changed, pair by pair, is in `issues/2.0-item6-typed-lists.md`: no value changed and nothing that gave a
     value throws; integers and ENUM as `BigInteger`, VARINT and HUGEINT as a narrower integer, ENUM as a number and
     BIT as `BitArray` now read; a mismatched item throws `InvalidCastException` where `IList.Add` threw

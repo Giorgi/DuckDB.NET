@@ -63,7 +63,9 @@ internal sealed partial class StructVectorDataReader : VectorDataReaderBase
     // A Dictionary<string, object>, or a class derived from one: every field, read as the column's own type.
     private object GetDictionary(ulong offset, Type targetType)
     {
-        var dictionary = (Dictionary<string, object?>)Activator.CreateInstance(targetType)!;
+        var dictionary = targetType == typeof(Dictionary<string, object?>)
+            ? new Dictionary<string, object?>()
+            : (Dictionary<string, object?>)targetType.CreateInstance();
 
         foreach (var reader in fieldReadersByName)
         {
@@ -105,7 +107,7 @@ internal sealed partial class StructVectorDataReader : VectorDataReaderBase
     // what is returned.
     private object GetObject(ulong offset, Type targetType)
     {
-        var result = Activator.CreateInstance(targetType)!;
+        var result = targetType.CreateInstance();
 
         foreach (var (setter, fieldReader) in plan.Properties)
         {
