@@ -24,6 +24,7 @@ internal static class VectorDataReaderFactory
             DuckDBType.List => new ListVectorDataReader(vector, dataPointer, validityMaskPointer, columnType, logicalColumnType, columnName),
             DuckDBType.Array => new ListVectorDataReader(vector, dataPointer, validityMaskPointer, columnType, logicalColumnType, columnName),
             DuckDBType.Blob => new StringVectorDataReader(dataPointer, validityMaskPointer, columnType, columnName),
+            DuckDBType.Geometry => new StringVectorDataReader(dataPointer, validityMaskPointer, columnType, columnName),
             DuckDBType.Varchar => new StringVectorDataReader(dataPointer, validityMaskPointer, columnType, columnName),
             DuckDBType.Bit => new StringVectorDataReader(dataPointer, validityMaskPointer, columnType, columnName),
             DuckDBType.Enum => new EnumVectorDataReader(vector, dataPointer, validityMaskPointer, columnType, columnName),
